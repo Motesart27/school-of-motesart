@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
 import api from '../services/api.js'
 import levels from '../data/rhythm_racer_levels.json'
 
@@ -197,9 +196,9 @@ function DrumPad({ side, label, active, onHit }) {
 export default function RhythmRacerV2() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { user, student } = useAuth()
-  const storedStudent = student || JSON.parse(localStorage.getItem('som_student') || 'null')
-  const studentInstrumentId = storedStudent?.student_instruments?.[0] || (storedStudent?.instrument ? storedStudent?.id : null) || null
+  // /auth/verify does not yet return a selected, server-verified active enrollment.
+  // Game play remains available; an unattributed session must not POST learner evidence.
+  const studentInstrumentId = null
 
   const requestedMode = searchParams.get('mode') || 'game'
   const isAcademic = requestedMode === 'academic'
@@ -403,8 +402,8 @@ export default function RhythmRacerV2() {
       .map(item => item.count || item.result)
 
     if (!studentInstrumentId) {
-      console.warn('[RhythmRacerV2] No student instrument identity — session remains unsaved')
-      setLogState('failed')
+      console.warn('[RhythmRacerV2] No verified selected enrollment — session remains untracked')
+      setLogState('untracked')
       loggedRef.current = false
       return
     }
@@ -460,9 +459,7 @@ export default function RhythmRacerV2() {
       })
       if (!res.ok) throw new Error(`Practice event save failed: ${res.status}`)
 
-      if (isAcademic && assignmentId) {
-        await api.updateAssignment(assignmentId, { status: 'Completed' })
-      }
+      // A saved game attempt awaits teacher review; this game cannot mark homework complete.
 
       setLogState('posted')
     } catch (err) {
@@ -568,6 +565,10 @@ export default function RhythmRacerV2() {
           </div>
         </header>
 
+        <div role="status" style={{padding:'9px 12px',margin:'10px 0',borderRadius:8,background:'rgba(245,158,11,.12)',border:'1px solid rgba(245,158,11,.35)',color:'#fcd34d',fontSize:12}}>
+          Practice only — this session is not being saved or counted as homework until your active enrollment is verified.
+        </div>
+
         <Staff level={level} stage={stage} activeIndex={activeIndex} noteFeedback={noteFeedback} displayMode={displayMode} />
 
         <div className="rr2-midrow">
@@ -608,7 +609,7 @@ export default function RhythmRacerV2() {
             <div className="rr2-summary-actions">
               {isAcademic && <button type="button" onClick={() => navigate('/homework')}>Back to Homework</button>}
               {!isAcademic && <button type="button" onClick={() => { setSummary(null); setLives(MAX_LIVES); setPhase('ready'); loggedRef.current = false; sessionStartRef.current = Date.now() }}>Play Again</button>}
-              <span>Log: {logState}</span>
+              <span role="status">{logState === 'untracked' ? 'You can practice here, but this session is not being saved until your active enrollment is verified.' : `Log: ${logState}`}</span>
             </div>
           </section>
         )}
