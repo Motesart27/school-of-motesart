@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import api from '../services/api.js'
 import levels from '../data/rhythm_racer_levels.json'
+import { newRhythmScore, recordRhythmPoints, recordRhythmStage, rhythmScoreSnapshot } from '../lesson_engine/rhythm_score_state.js'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://deployable-python-codebase-som-production.up.railway.app'
 const PERFECT_MS = 50
@@ -236,6 +237,8 @@ export default function RhythmRacerV2() {
   const sessionResultsRef = useRef([])
   const sessionStartRef = useRef(Date.now())
   const loggedRef = useRef(false)
+  // Scheduled session completion must read the latest score, not a stale render closure.
+  const scoreRef = useRef(newRhythmScore())
 
   const level = useMemo(() => {
     if (isAcademic) return levelByNumber(requestedLevel)
@@ -304,7 +307,7 @@ export default function RhythmRacerV2() {
     setNoteFeedback(prev => ({ ...prev, [pending.note.patternIndex]: result }))
     setStageResults(prev => [...prev, item])
     setSessionResults(prev => [...prev, item])
-    setPoints(prev => prev + noteScore(result, onFire))
+    setPoints(recordRhythmPoints(scoreRef.current, noteScore(result, onFire)))
     setFeedback({ result, title: RESULT_TEXT[result][0], text: RESULT_TEXT[result][1] })
   }, [flashPad, onFire, phase, summary])
 
@@ -364,16 +367,14 @@ export default function RhythmRacerV2() {
       })
     }
 
-    setPerfectStageStreak(prev => {
-      const next = stagePerfect ? prev + 1 : 0
-      if (next >= 4) {
-        setOnFire(true)
-        setLives(current => Math.min(MAX_LIVES, current + 1))
-      } else if (!stagePerfect) {
-        setOnFire(false)
-      }
-      return next
-    })
+    const nextStreak = recordRhythmStage(scoreRef.current, stagePerfect)
+    setPerfectStageStreak(nextStreak)
+    if (nextStreak >= 4) {
+      setOnFire(true)
+      setLives(current => Math.min(MAX_LIVES, current + 1))
+    } else if (!stagePerfect) {
+      setOnFire(false)
+    }
 
     if (isAcademic && stageIndex >= level.stages.length - 1) {
       window.setTimeout(() => endSession('academic_complete', allResults), 400)
@@ -404,7 +405,7 @@ export default function RhythmRacerV2() {
 
     if (!studentInstrumentId) {
       console.warn('[RhythmRacerV2] No student instrument identity — session remains unsaved')
-      setLogState('failed')
+      setLogState('untracked')
       loggedRef.current = false
       return
     }
@@ -428,8 +429,8 @@ export default function RhythmRacerV2() {
           mistake_pattern: nextSummary.mistake,
         }),
         game_name: 'Rhythm Racer',
-        points_earned: points,
-        streak_best: perfectStageStreak,
+        points_earned: rhythmScoreSnapshot(scoreRef.current).points,
+        streak_best: rhythmScoreSnapshot(scoreRef.current).streakBest,
         level_reached: level.level,
         source: 'school',
       })
@@ -460,14 +461,12 @@ export default function RhythmRacerV2() {
       })
       if (!res.ok) throw new Error(`Practice event save failed: ${res.status}`)
 
-      if (isAcademic && assignmentId) {
-        await api.updateAssignment(assignmentId, { status: 'Completed' })
-      }
+      // A saved game attempt awaits teacher review; this game cannot mark homework complete.
 
       setLogState('posted')
     } catch (err) {
       console.warn('[RhythmRacerV2] durable save failed:', err)
-      setLogState('failed')
+      setLogState('unconfirmed')
       loggedRef.current = false
     }
   }
@@ -607,8 +606,16 @@ export default function RhythmRacerV2() {
             <p>{summary.teacher}</p>
             <div className="rr2-summary-actions">
               {isAcademic && <button type="button" onClick={() => navigate('/homework')}>Back to Homework</button>}
-              {!isAcademic && <button type="button" onClick={() => { setSummary(null); setLives(MAX_LIVES); setPhase('ready'); loggedRef.current = false; sessionStartRef.current = Date.now() }}>Play Again</button>}
-              <span>Log: {logState}</span>
+              {!isAcademic && <button type="button" disabled={logState === 'posting'} onClick={() => {
+                setSummary(null); setLives(MAX_LIVES); setPhase('ready')
+                scoreRef.current = newRhythmScore(); setPoints(0); setPerfectStageStreak(0)
+                setCorrectStages(0); setFailedStages(0); setOnFire(false)
+                setStageResults([]); stageResultsRef.current = []
+                setSessionResults([]); sessionResultsRef.current = []
+                setStageIndex(0); setLogState('idle')
+                loggedRef.current = false; sessionStartRef.current = Date.now()
+              }}>Play Again</button>}
+              <span role="status">{logState === 'posted' ? 'Save accepted by the server; teacher review pending.' : logState === 'posting' ? 'Saving practice evidence…' : logState === 'untracked' ? 'Practice was not saved because the enrollment could not be verified.' : logState === 'unconfirmed' ? 'Save could not be confirmed. Ask your teacher to check before retrying.' : 'Practice evidence not yet confirmed.'}</span>
             </div>
           </section>
         )}
