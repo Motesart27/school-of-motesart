@@ -105,3 +105,28 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 4. Never claim a tool is unavailable without checking
 5. Visual approval before any code
 6. One feature per session
+
+## SESSION — December 1, 2026: Sign-in, password reset, Google, profile choice (BRANCH ONLY)
+Branch `feat/signin-reset-google-20261201`. **Not merged, not deployed to Netlify.** Mockups were approved by Denarius in chat before any file was touched (five screens: sign in, forgot password, check your email, new password, who's signing in).
+
+**Pairs with backend PR #39** (`feat/auth-signin-security-20261201`, `Deployable-python-codebase-som`). This page is safe to ship before or after that backend: it asks `GET /auth/providers` and only shows what the backend says is switched on.
+
+### Files
+- `src/pages/Login.jsx` — visible Email/Password labels, Show/Hide password, "Forgot password?" link (also under a failed sign-in), Google's official button above the form, "Who's signing in?" picker when one email has several profiles. The old Google button that navigated to the non-existent `GET /auth/google` is gone.
+- `src/pages/ForgotPassword.jsx` (new, route `/forgot-password`) — email form, then "Check your email". Same screen whether or not the email has an account.
+- `src/pages/ResetPassword.jsx` (new, route `/reset-password?token=…`) — checks the link first; new password with Show/Hide and a live "at least 8 characters" check; expired/used link screen.
+- `src/pages/authStyles.js` (new) — shared styles for the two new pages.
+- `src/services/api.js` — `authProviders`, `googleSignIn`, `forgotPassword`, `validateResetToken`, `resetPassword`; `login` sends `profile_choice`; request errors keep the parsed body (`error.body`).
+- `src/App.jsx` — two public routes.
+- No protected file touched. **No new npm package.** Google's script (`accounts.google.com/gsi/client`) is loaded at runtime only when Google sign-in is switched on.
+
+### Result
+- `npm run build`: PASS.
+- Browser run at 390×844 against local copies of the real backend, synthetic accounts, in-memory stand-in for Airtable: **32/32 checks passed** (new backend: sign-in incl. bcrypt account, show/hide, error + forgot link, profile picker both ways, forgot → email → new password → old password refused → link reuse refused, Google success / shared email / no account, Google script blocked; backend = current `main`: no Google or Forgot shown, Register-created account still signs in).
+- **Not verified:** nothing has run against production. The real Google button and a real reset email have not been exercised (Google was stood in for; mail was recorded, not sent).
+
+### Next
+1. Review + merge backend PR #39 first (or this page simply shows today's email/password form).
+2. Railway: `SMTP_*` for reset email, `GOOGLE_OAUTH_CLIENT_ID` for Google (authorised JavaScript origin = this Netlify site).
+3. Netlify deploy per CLAUDE.md, then a live playthrough before calling it shipped.
+4. Known cosmetic gap: `Login.jsx` and the new pages name the `Outfit` font, which `index.html` does not load (it loads DM Sans + Syne), so headings fall back. Left alone — changing the font link affects every page.
