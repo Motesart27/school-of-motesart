@@ -15,11 +15,18 @@ export default function ForgotPassword() {
   const [error, setError] = useState('')
   // null = still asking the backend, true/false = its answer.
   const [available, setAvailable] = useState(null)
+  // How long the emailed link works. The server says; 30 is its default.
+  const [linkMinutes, setLinkMinutes] = useState(30)
 
   useEffect(() => {
     let cancelled = false
     api.authProviders()
-      .then(data => { if (!cancelled) setAvailable(!!data?.password_reset?.enabled) })
+      .then(data => {
+        if (cancelled) return
+        const minutes = data?.password_reset?.link_minutes
+        if (Number.isInteger(minutes) && minutes > 0) setLinkMinutes(minutes)
+        setAvailable(!!data?.password_reset?.enabled)
+      })
       // 404 = a backend without reset routes. Any other failure may just be a
       // slow start: let the person try, and report honestly if sending fails.
       .catch(err => { if (!cancelled) setAvailable(err?.status !== 404) })
@@ -62,7 +69,7 @@ export default function ForgotPassword() {
             <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
           </div>
           <h1 style={{ ...A.title, textAlign: 'center' }}>Check your email</h1>
-          <p style={{ ...A.body, textAlign: 'center' }}>If this address is eligible for a reset, check your inbox.</p>
+          <p style={{ ...A.body, textAlign: 'center' }}>If that email has an account, a reset link is on its way.</p>
 
           <ol style={S.steps}>
             <li style={S.step}><span style={S.stepNum}>1</span><span>Open the email from School of Motesart</span></li>
@@ -70,7 +77,7 @@ export default function ForgotPassword() {
             <li style={S.step}><span style={S.stepNum}>3</span><span>Choose a new password</span></li>
           </ol>
 
-          <p style={{ ...A.note, marginBottom: 22 }}>Use the link before the expiry time in the email. If you share this address with another profile, contact the school for help.</p>
+          <p style={{ ...A.note, marginBottom: 22 }}>The link works for {linkMinutes} minutes. Can't find it? Look in spam.</p>
 
           {error && <p role="alert" style={A.error}>{error}</p>}
           {sentAgain && <p role="status" style={{ ...A.error, ...A.ok }}>Sent again.</p>}
@@ -114,7 +121,7 @@ export default function ForgotPassword() {
               required
               autoComplete="email"
             />
-            <p style={{ ...A.note, marginBottom: 20 }}>Use the email you enrolled with. If family members share it, contact the school for help recovering your profile.</p>
+            <p style={{ ...A.note, marginBottom: 20 }}>Student account? Use the email your family signed up with.</p>
 
             {error && <p role="alert" style={A.error}>{error}</p>}
 

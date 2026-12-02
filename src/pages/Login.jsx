@@ -231,7 +231,16 @@ export default function Login() {
             </div>
           </div>
           <h1 style={S.logoTitle}>School of <span style={S.logoAccent}>Motesart</span></h1>
+          <p style={S.logoSub}>FIND THE NOTE · MASTER YOUR EAR</p>
 
+          <div style={S.tabs}>
+            <button style={{ ...S.tabBtn, ...S.tabActive }}>
+              Sign In
+            </button>
+            <a href="/register" style={{ ...S.tabBtn, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              Register
+            </a>
+          </div>
 
           {notice && <p role="status" style={S.notice}>{notice}</p>}
 
@@ -308,7 +317,16 @@ export default function Login() {
             <a href="/register" style={S.helperLink}>Register here</a>
           </p>
 
-
+          <div style={S.footer}>
+            <span>School of Motesart</span>
+            <button
+              style={S.wakeBtn}
+              type="button"
+              onClick={() => api.wake().then(() => alert('Server is awake!')).catch(() => alert('Server may be starting up...'))}
+            >
+              Wake up servers
+            </button>
+          </div>
 
         </div>
       </div>

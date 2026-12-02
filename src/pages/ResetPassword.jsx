@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import api from '../services/api.js'
 import { A } from './authStyles.js'
 
-import { minimumPasswordLength, passwordProblem } from '../services/passwordPolicy.js'
+import { DEFAULT_MIN_LENGTH, passwordProblem } from '../services/passwordPolicy.js'
 
 // Capture a directly opened email link once. The token stays in memory and
 // the current history entry is cleaned before the app renders.
@@ -21,7 +21,7 @@ if (window.location.pathname.replace(/\/$/, '') === '/reset-password') {
 }
 
 // Screen 4 of the approved sign-in set. Opened from the emailed link
-// (/reset-password?token=…). The link is checked before anything is typed,
+// (/reset-password#token=…). The link is checked before anything is typed,
 // so an expired or used link says so straight away.
 export default function ResetPassword() {
   const navigate = useNavigate()
@@ -31,7 +31,12 @@ export default function ResetPassword() {
   // 'checking' | 'ready' | 'expired' | 'unavailable'
   const [phase, setPhase] = useState(token ? 'checking' : 'expired')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  // Shown by default, as on the approved screen: there is no "type it twice"
+  // field, so seeing it is how the person catches a typo.
+  const [showPassword, setShowPassword] = useState(true)
+  // The server says how long this profile's password must be: 8 for students
+  // and parents, 15 for staff.
+  const [minLength, setMinLength] = useState(DEFAULT_MIN_LENGTH)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -39,12 +44,18 @@ export default function ResetPassword() {
     if (!token) return
     let cancelled = false
     api.validateResetToken(token)
-      .then(data => { if (!cancelled) setPhase(data?.valid ? 'ready' : 'expired') })
+      .then(data => {
+        if (cancelled) return
+        if (Number.isInteger(data?.min_length) && data.min_length > 0) setMinLength(data.min_length)
+        setPhase(data?.valid ? 'ready' : 'expired')
+      })
       .catch(() => { if (!cancelled) setPhase('unavailable') })
     return () => { cancelled = true }
   }, [token])
 
-  const longEnough = !passwordProblem(password)
+  const problem = passwordProblem(password, minLength)
+  const longEnough = !problem
+  const tooShort = Array.from(password).length < minLength
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -144,7 +155,7 @@ export default function ResetPassword() {
             ) : (
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="8" /></svg>
             )}
-            <span>{password && passwordProblem(password) || `At least ${minimumPasswordLength} characters`}</span>
+            <span>{tooShort || !problem ? `At least ${minLength} characters` : problem}</span>
           </div>
 
           {error && <p role="alert" style={A.error}>{error}</p>}

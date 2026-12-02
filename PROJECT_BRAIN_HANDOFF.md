@@ -130,3 +130,28 @@ Branch `feat/signin-reset-google-20261201`. **Not merged, not deployed to Netlif
 2. Railway: `SMTP_*` for reset email, `GOOGLE_OAUTH_CLIENT_ID` for Google (authorised JavaScript origin = this Netlify site).
 3. Netlify deploy per CLAUDE.md, then a live playthrough before calling it shipped.
 4. Known cosmetic gap: `Login.jsx` and the new pages name the `Outfit` font, which `index.html` does not load (it loads DM Sans + Syne), so headings fall back. Left alone — changing the font link affects every page.
+
+## SESSION — December 2, 2026: Review of commit 1437190, screens put back to the approved set (BRANCH ONLY)
+Same branch, same draft PR #3. **Not merged, not deployed.** Commit `1437190` (another agent) was reviewed and partly reversed.
+
+### Kept from 1437190
+- Reset link token read from the URL fragment and removed from the address bar/history before the app renders.
+- `api.js`: no session token sent on public sign-in calls; a 401 only signs the person out if the token it was sent with is still the stored one.
+- **New npm dependency `chart.js` 4.4.1** (replaces the jsdelivr `<script>` in `index.html`, so no third-party script runs on the sign-in page). Called out here because CLAUDE.md requires it; `PracticeLogPage.jsx` now imports it.
+- **Protected file `Registration.jsx` was edited in 1437190** (email verification step: code field, "Request a fresh code", button label). That screen change has **no approved mockup**. It is left exactly as 1437190 wrote it, pending Denarius's decision. Known wrong line in it: the password placeholder says "at least 15 characters"; the rule for students is 8 (two-line fix listed in PR #3).
+
+### Reversed / corrected
+- `Login.jsx` restored byte-for-byte to the approved version (`83d7f71`): tagline, Sign In / Register tabs and the footer had been removed without a mockup.
+- `ForgotPassword.jsx`: approved wording restored; the "link works for N minutes" line now shows the lifetime the backend reports (`/auth/providers` → `password_reset.link_minutes`, default 30).
+- `ResetPassword.jsx`: password visible by default again (approved screen: one field, no retype); minimum length comes from the backend per profile (`min_length`: 8 for student/parent, 15 for staff).
+- `services/passwordPolicy.js`: fallback minimum 8 (was a hard-coded 15).
+- `index.html`: `Referrer-Policy` `no-referrer` → `strict-origin-when-cross-origin`. Google's button needs the page origin; the reset token is never in a Referer because it lives in the fragment.
+
+### Result
+- `vite build`: PASS.
+- Phone-size Chrome (390×844), real backend code in memory, synthetic accounts: **10/10 checks passed** (`scripts/test_signin_browser.py` in the backend repo) — reset end to end, approved screen intact, parent + child picker, staff + child refused, family inbox reset changes only the chosen profile, staff link asks for 15 characters, enrollment with a 6-digit emailed code, Google single profile and Google family picker.
+- **Not verified:** nothing has run against production; the real Google button and a real email have not been exercised.
+
+### Next
+1. Denarius: approve or change the registration verification step (mockup in the sign-in canvas), then the two-line `Registration.jsx` fix.
+2. Backend PR #39 must be at or after the commit that pins this frontend revision in `.github/workflows/signin-integration.yml`.
