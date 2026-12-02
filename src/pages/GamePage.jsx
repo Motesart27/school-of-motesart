@@ -3,7 +3,6 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import useIsMobile from '../hooks/useIsMobile.js'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { updateWYLFromBehavior } from "../services/wylEvolution.js"
-import { useAuth } from '../context/AuthContext.jsx'
 import api from '../services/api.js'
 import { getState, setState } from '../lesson_engine/concept_state_store.js'
 
@@ -342,7 +341,6 @@ function Confetti() {
 export default function GamePage() {
  const mob = useIsMobile()
  const navigate = useNavigate()
- const { user, student } = useAuth()
  const [searchParams] = useSearchParams()
  const urlMode = searchParams.get('mode')
  const urlConcept = searchParams.get('concept')
@@ -351,8 +349,9 @@ export default function GamePage() {
  const conceptDisplayName = urlConcept === 'T_HALF_STEP' ? 'The Half Step'
    : urlConcept ? urlConcept.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
    : 'This Concept'
- const storedStudent = student || JSON.parse(localStorage.getItem('som_student') || 'null')
- const studentInstrumentId = storedStudent?.student_instruments?.[0] || (storedStudent?.instrument ? storedStudent?.id : null) || null
+ // /auth/verify does not yet return a selected, server-verified active enrollment.
+ // Keep play available but never attribute practice from a cached profile or first list item.
+ const studentInstrumentId = null
 
  // Level lives in state so UI updates when it changes
  const [level, setLevel] = useState(1)
@@ -396,6 +395,7 @@ export default function GamePage() {
  const [pendingLevel, setPendingLevel] = useState(null)
 
  const [sessionLogged, setSessionLogged] = useState(false)
+ const [saveState, setSaveState] = useState('idle')
  const [sessionPoints, setSessionPoints] = useState(0)
  const [nameItPhase, setNameItPhase] = useState(false)
  const [nameItAnswer, setNameItAnswer] = useState(null)
@@ -412,10 +412,12 @@ export default function GamePage() {
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
  startTime: Date.now(), bestStreak: 0, currentStreak: 0,
  })
+ const saveStartedRef = useRef(false)
 
  // Log the game as durable SOM practice evidence.
  const logSession = useCallback(async () => {
- if (sessionLogged) return
+ if (sessionLogged || saveStartedRef.current) return
+ saveStartedRef.current = true
  const s = sessionRef.current
  const durationSeconds = Math.round((Date.now() - s.startTime) / 1000)
  const accuracy = s.attempts > 0 ? Math.round((s.correct / s.attempts) * 100) : 0
@@ -423,11 +425,13 @@ export default function GamePage() {
  setSessionPoints(points)
 
  if (!studentInstrumentId) {
-   console.warn('[FindTheNote] No student instrument identity — session remains unsaved')
+   console.warn('[FindTheNote] No verified selected enrollment — session remains untracked')
+   setSaveState('untracked')
    return
  }
 
  try {
+   setSaveState('saving')
    await api.logPracticeSession({
      student_id: studentInstrumentId,
      duration_min: Math.max(1, Math.ceil(durationSeconds / 60)),
@@ -473,7 +477,7 @@ export default function GamePage() {
    if (!eventResponse.ok) throw new Error(`Practice event save failed: ${eventResponse.status}`)
 
    if (isHomeworkSession && urlAssignmentId) {
-     await api.updateAssignment(urlAssignmentId, { status: 'Completed' })
+     // A saved game attempt is evidence for teacher review, not assignment completion.
      const sessionAccuracy = s.attempts > 0 ? s.correct / s.attempts : 0
      const prev = getState(conceptId) || {}
      setState(conceptId, {
@@ -486,9 +490,12 @@ export default function GamePage() {
    }
 
    setSessionLogged(true)
+   setSaveState('saved')
    updateWYLFromBehavior("ear_training_session", { accuracy, level })
  } catch (e) {
    console.warn('[FindTheNote] durable save failed:', e)
+   // The first write may have succeeded. Do not claim a save or replay it blindly.
+   setSaveState('unconfirmed')
  }
  }, [sessionLogged, mode, level, studentInstrumentId, isHomeworkSession, urlAssignmentId, urlConcept])
 
@@ -583,10 +590,7 @@ export default function GamePage() {
  // Advance to next level
  const doLevelUp = useCallback((currentLevel) => {
  const newLevel = currentLevel + 1
- // Save to localStorage
- const user = JSON.parse(localStorage.getItem('som_user') || '{}')
- user.level = newLevel
- localStorage.setItem('som_user', JSON.stringify(user))
+ // Level progression is display-only while enrollment attribution is unverified.
  setPendingLevel(newLevel)
  setShowLevelUp(true)
  }, [])
@@ -712,6 +716,7 @@ export default function GamePage() {
  setStreak(0); setLives(3)
  setLevelProgress(0)
  setSessionLogged(false); setSessionPoints(0)
+ setSaveState('idle'); saveStartedRef.current = false
  sessionRef.current = {
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
  startTime: Date.now(), bestStreak: 0, currentStreak: 0,
@@ -728,7 +733,7 @@ export default function GamePage() {
   setNameItAnswer(num)
   setNameItCorrect(correct)
 
-  if (urlConcept) {
+  if (studentInstrumentId && urlConcept) {
    const prev = getState(urlConcept) || {}
    const newState = {
     ...prev,
@@ -744,18 +749,18 @@ export default function GamePage() {
    setState(urlConcept, newState)
   }
 
-  const sessionLog = JSON.parse(
-   localStorage.getItem('som_name_it_log') || '[]'
-  )
-  sessionLog.push({
-   concept_id: urlConcept,
-   assignment_id: urlAssignmentId,
-   target_note_number: currentMysteryRef.current[0] + 1,
-   number_response: num,
-   number_correct: correct,
-   timestamp: new Date().toISOString()
-  })
-  localStorage.setItem('som_name_it_log', JSON.stringify(sessionLog))
+  if (studentInstrumentId) {
+   const sessionLog = JSON.parse(localStorage.getItem('som_name_it_log') || '[]')
+   sessionLog.push({
+    concept_id: urlConcept,
+    assignment_id: urlAssignmentId,
+    target_note_number: currentMysteryRef.current[0] + 1,
+    number_response: num,
+    number_correct: correct,
+    timestamp: new Date().toISOString()
+   })
+   localStorage.setItem('som_name_it_log', JSON.stringify(sessionLog))
+  }
   if (correct && pendingLevelUpRef.current) {
    pendingLevelUpRef.current = false
    setTimeout(() => doLevelUp(level), 400)
@@ -857,6 +862,9 @@ export default function GamePage() {
 
  {/* MID */}
  <div className="gp-mid">
+ <div role="status" style={{width:'100%',maxWidth:640,padding:'9px 12px',borderRadius:8,background:'rgba(245,158,11,.12)',border:'1px solid rgba(245,158,11,.35)',color:'#fcd34d',fontSize:12}}>
+ Practice only — this session is not being saved or counted as homework until your active enrollment is verified.
+ </div>
  {/* TREBLE STAFF */}
  <div className="gp-staff-wrap">
  <div className="gp-staff-outer">
@@ -1177,8 +1185,11 @@ export default function GamePage() {
  <div className="gp-modal-backdrop" onClick={()=>setShowGameOver(false)}/>
  <div className="gp-modal gp-go-modal">
  <div style={{fontSize:44,marginBottom:4}}></div>
- <div style={{fontSize:26,fontWeight:900}}>{isHomeworkSession ? 'Assignment Complete!' : 'Game Over!'}</div>
- <div style={{fontSize:13,color:'#9ca3af',marginBottom:16}}>{isHomeworkSession ? `You trained your ear on ${conceptDisplayName}` : `Level ${level} · Session Complete`}</div>
+ <div style={{fontSize:26,fontWeight:900}}>{isHomeworkSession ? 'Practice Session Complete' : 'Game Over!'}</div>
+ <div style={{fontSize:13,color:'#9ca3af',marginBottom:16}}>{isHomeworkSession ? `You trained your ear on ${conceptDisplayName}. Your teacher can review practice once its save is confirmed.` : `Level ${level} · Session Complete`}</div>
+ <div role="status" style={{fontSize:12,marginBottom:12,color:saveState==='saved'?'#4ade80':'#fbbf24'}}>
+ {saveState==='saved' ? 'Save accepted by the server; teacher review pending.' : saveState==='saving' ? 'Saving practice evidence…' : saveState==='untracked' ? 'You can practice here, but this session is not being saved until your active enrollment is verified.' : saveState==='unconfirmed' ? 'Save could not be confirmed. Ask your teacher to check before trying again.' : 'Practice evidence has not been confirmed.'}
+ </div>
  <div className="gp-go-stats">
  {[[s.correct,'Correct','#4ade80'],[s.attempts,'Attempts','#c084fc'],
  [accuracy+'%','Accuracy','#fb923c'],[s.bestStreak,'Best Streak','#22d3ee']
@@ -1229,14 +1240,9 @@ export default function GamePage() {
  : `Keep practicing! Play Scale first, then really focus on each note before answering. You've got this! ª`
  }
  </div>
- <div style={{marginTop:8}}>
- <span className="gp-tami-tag" style={{background:'rgba(34,197,94,.2)',color:'#4ade80',border:'1px solid rgba(34,197,94,.3)'}}> WYL Saved</span>
- <span className="gp-tami-tag" style={{background:'rgba(59,130,246,.2)',color:'#60a5fa',border:'1px solid rgba(59,130,246,.3)'}}> DPM Updated</span>
- <span className="gp-tami-tag" style={{background:'rgba(234,179,8,.2)',color:'#fbbf24',border:'1px solid rgba(234,179,8,.3)'}}> Leaderboard</span>
- </div>
  </div>
  <div className="gp-go-actions">
- <button className="gp-go-restart" onClick={()=>{setShowGameOver(false);resetGame()}}>® Play Again</button>
+ <button className="gp-go-restart" disabled={saveState==='saving'} onClick={()=>{setShowGameOver(false);resetGame()}}>® Play Again</button>
  <button className="gp-go-summary" onClick={()=>navigate('/session-summary')}> Summary</button>
  </div>
  </div>
