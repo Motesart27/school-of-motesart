@@ -105,3 +105,53 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 4. Never claim a tool is unavailable without checking
 5. Visual approval before any code
 6. One feature per session
+
+## SESSION — December 1, 2026: Sign-in, password reset, Google, profile choice (BRANCH ONLY)
+Branch `feat/signin-reset-google-20261201`. **Not merged, not deployed to Netlify.** Mockups were approved by Denarius in chat before any file was touched (five screens: sign in, forgot password, check your email, new password, who's signing in).
+
+**Pairs with backend PR #39** (`feat/auth-signin-security-20261201`, `Deployable-python-codebase-som`). This page is safe to ship before or after that backend: it asks `GET /auth/providers` and only shows what the backend says is switched on.
+
+### Files
+- `src/pages/Login.jsx` — visible Email/Password labels, Show/Hide password, "Forgot password?" link (also under a failed sign-in), Google's official button above the form, "Who's signing in?" picker when one email has several profiles. The old Google button that navigated to the non-existent `GET /auth/google` is gone.
+- `src/pages/ForgotPassword.jsx` (new, route `/forgot-password`) — email form, then "Check your email". Same screen whether or not the email has an account.
+- `src/pages/ResetPassword.jsx` (new, route `/reset-password?token=…`) — checks the link first; new password with Show/Hide and a live "at least 8 characters" check; expired/used link screen.
+- `src/pages/authStyles.js` (new) — shared styles for the two new pages.
+- `src/services/api.js` — `authProviders`, `googleSignIn`, `forgotPassword`, `validateResetToken`, `resetPassword`; `login` sends `profile_choice`; request errors keep the parsed body (`error.body`).
+- `src/App.jsx` — two public routes.
+- No protected file touched. **No new npm package.** Google's script (`accounts.google.com/gsi/client`) is loaded at runtime only when Google sign-in is switched on.
+
+### Result
+- `npm run build`: PASS.
+- Browser run at 390×844 against local copies of the real backend, synthetic accounts, in-memory stand-in for Airtable: **32/32 checks passed** (new backend: sign-in incl. bcrypt account, show/hide, error + forgot link, profile picker both ways, forgot → email → new password → old password refused → link reuse refused, Google success / shared email / no account, Google script blocked; backend = current `main`: no Google or Forgot shown, Register-created account still signs in).
+- **Not verified:** nothing has run against production. The real Google button and a real reset email have not been exercised (Google was stood in for; mail was recorded, not sent).
+
+### Next
+1. Review + merge backend PR #39 first (or this page simply shows today's email/password form).
+2. Railway: `SMTP_*` for reset email, `GOOGLE_OAUTH_CLIENT_ID` for Google (authorised JavaScript origin = this Netlify site).
+3. Netlify deploy per CLAUDE.md, then a live playthrough before calling it shipped.
+4. Known cosmetic gap: `Login.jsx` and the new pages name the `Outfit` font, which `index.html` does not load (it loads DM Sans + Syne), so headings fall back. Left alone — changing the font link affects every page.
+
+## SESSION — December 2, 2026: Review of commit 1437190, screens put back to the approved set (BRANCH ONLY)
+Same branch, same draft PR #3. **Not merged, not deployed.** Commit `1437190` (another agent) was reviewed and partly reversed.
+
+### Kept from 1437190
+- Reset link token read from the URL fragment and removed from the address bar/history before the app renders.
+- `api.js`: no session token sent on public sign-in calls; a 401 only signs the person out if the token it was sent with is still the stored one.
+- **New npm dependency `chart.js` 4.4.1** (replaces the jsdelivr `<script>` in `index.html`, so no third-party script runs on the sign-in page). Called out here because CLAUDE.md requires it; `PracticeLogPage.jsx` now imports it.
+- **Protected file `Registration.jsx` was edited in 1437190** (email verification step: code field, "Request a fresh code", button label). That screen change has **no approved mockup**. It is left exactly as 1437190 wrote it, pending Denarius's decision. Known wrong line in it: the password placeholder says "at least 15 characters"; the rule for students is 8 (two-line fix listed in PR #3).
+
+### Reversed / corrected
+- `Login.jsx` restored byte-for-byte to the approved version (`83d7f71`): tagline, Sign In / Register tabs and the footer had been removed without a mockup.
+- `ForgotPassword.jsx`: approved wording restored; the "link works for N minutes" line now shows the lifetime the backend reports (`/auth/providers` → `password_reset.link_minutes`, default 30).
+- `ResetPassword.jsx`: password visible by default again (approved screen: one field, no retype); minimum length comes from the backend per profile (`min_length`: 8 for student/parent, 15 for staff).
+- `services/passwordPolicy.js`: fallback minimum 8 (was a hard-coded 15).
+- `index.html`: `Referrer-Policy` `no-referrer` → `strict-origin-when-cross-origin`. Google's button needs the page origin; the reset token is never in a Referer because it lives in the fragment.
+
+### Result
+- `vite build`: PASS.
+- Phone-size Chrome (390×844), real backend code in memory, synthetic accounts: **10/10 checks passed** (`scripts/test_signin_browser.py` in the backend repo) — reset end to end, approved screen intact, parent + child picker, staff + child refused, family inbox reset changes only the chosen profile, staff link asks for 15 characters, enrollment with a 6-digit emailed code, Google single profile and Google family picker.
+- **Not verified:** nothing has run against production; the real Google button and a real email have not been exercised.
+
+### Next
+1. Denarius: approve or change the registration verification step (mockup in the sign-in canvas), then the two-line `Registration.jsx` fix.
+2. Backend PR #39 must be at or after the commit that pins this frontend revision in `.github/workflows/signin-integration.yml`.

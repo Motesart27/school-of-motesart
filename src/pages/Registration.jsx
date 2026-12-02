@@ -1,3 +1,4 @@
+import { passwordProblem } from '../services/passwordPolicy.js'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -140,10 +141,12 @@ export default function RegistrationPage() {
   const [assessmentReading, setAssessmentReading] = useState(1)
   const [assessmentGoal, setAssessmentGoal] = useState(0)
   const [error, setError] = useState('')
+  const [challenge, setChallenge] = useState('')
+  const [code, setCode] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const wyl = scoreWYL(wylAnswers)
-  const go = (dir) => { setError(''); setStep(s => Math.max(0, Math.min(6, s + dir))) }
+  const go = (dir) => { setChallenge(''); setCode(''); setError(''); setStep(s => Math.max(0, Math.min(6, s + dir))) }
   const setWylAnswer = (qIdx, type) => {
     setWylAnswers(prev => { const next = [...prev]; next[qIdx] = type; return next })
   }
@@ -151,11 +154,13 @@ export default function RegistrationPage() {
   const finish = async () => {
     const fullName = `${firstName} ${lastName}`.trim()
     if (!fullName || !email || !password) { setError('Please fill in name, email and password'); return }
-    if (password.length < 6) { setError('Password must be at least 6 characters'); return }
+    const problem = passwordProblem(password)
+    if (problem) { setError(problem); return }
     setError(''); setIsSubmitting(true)
     try {
       const user = await api.register({
         name: fullName, email, password, role,
+        ...(challenge ? { enrollment_challenge: challenge, enrollment_code: code } : {}),
         avatar: AVATARS[avatar]?.name || '',
         instrument, genre, song, experience: exp,
         assessment: {
@@ -171,11 +176,18 @@ export default function RegistrationPage() {
       })
       const userData = user.user || user
       const token = user.token || userData?.token || null
-      login(userData, token)
+      if (!token) throw new Error('Account creation could not be confirmed. Please sign in again.')
+      login(userData, token, user.student || null)
       const userId = user.user?.id || user.id
       if (wyl && userId) api.updateWYL(userId, wyl).catch(() => {})
       navigate('/dashboard')
     } catch (err) {
+      if (err?.status === 428 && err.body?.enrollment_challenge) {
+        setChallenge(err.body.enrollment_challenge)
+        setCode('')
+        setIsSubmitting(false)
+        return
+      }
       const msg = typeof err?.message === 'string' ? err.message : 'Registration failed. Please try again.'
       setError(msg)
       setIsSubmitting(false)
@@ -255,7 +267,7 @@ export default function RegistrationPage() {
             </div>
             <div style={S.field}>
               <label style={S.label}>Password *</label>
-              <input style={S.input} type="password" placeholder="Create a password (min 6 chars)" value={password} onChange={e => setPassword(e.target.value)} />
+              <input style={S.input} type="password" placeholder="Create a password (at least 15 characters)" value={password} onChange={e => setPassword(e.target.value)} />
             </div>
             {error && <p style={S.error}>{error}</p>}
             <button style={S.btnPrimary} onClick={() => go(1)}>Continue →</button>
@@ -464,15 +476,25 @@ export default function RegistrationPage() {
               <div style={S.detailCardTitle}>🎯 Assessment</div>
               <div style={{ color: COLORS.textSecondary, fontSize: 12 }}>{DURATIONS[assessmentDuration]} · {GOALS[assessmentGoal]}</div>
             </div>
+            {challenge && (
+              <div>
+                <label htmlFor="enrollment-code" style={S.label}>Verification code from your enrolled email</label>
+                <input id="enrollment-code" style={S.input} value={code} onChange={e => setCode(e.target.value)}
+                  autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} />
+                <button type="button" style={S.btnSecondary} onClick={() => { setChallenge(''); setCode(''); setError('') }}>
+                  Request a fresh code
+                </button>
+              </div>
+            )}
             {error && <p style={S.error}>{error}</p>}
             <div style={S.btnRow}>
               <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
               <button
                 style={{...S.btnPrimary, flex: 1, opacity: isSubmitting ? 0.6 : 1}}
                 onClick={finish}
-                disabled={isSubmitting}
+                disabled={isSubmitting || Boolean(challenge && !code.trim())}
               >
-                {isSubmitting ? 'Creating Account...' : 'Finish Setup →'}
+                {isSubmitting ? 'Please wait…' : challenge ? 'Verify and create account' : 'Finish Setup →'}
               </button>
             </div>
           </div>

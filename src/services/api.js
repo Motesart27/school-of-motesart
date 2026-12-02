@@ -8,7 +8,9 @@ function parseDetail(detail, fallbackMsg, defaultMsg) {
 }
 
 async function request(path, options = {}) {
-  const token = localStorage.getItem('som_token')
+  const publicAuth = ['/auth/login', '/auth/register', '/auth/google', '/auth/forgot-password',
+    '/auth/reset-password', '/auth/reset-password/validate', '/auth/providers'].includes(path)
+  const token = publicAuth ? null : localStorage.getItem('som_token')
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
   let res
@@ -34,7 +36,7 @@ async function request(path, options = {}) {
   }
   clearTimeout(timeout)
 
-  if (res.status === 401) {
+  if (res.status === 401 && token && localStorage.getItem('som_token') === token) {
     localStorage.removeItem('som_token')
     localStorage.removeItem('som_user')
     window.dispatchEvent(new CustomEvent('som:force-logout'))
@@ -48,6 +50,7 @@ async function request(path, options = {}) {
     const err = await res.json().catch(() => ({ detail: 'Request failed' }))
     const error = new Error(parseDetail(err.detail, err.message, 'Request failed'))
     error.status = res.status
+    error.body = err
     throw error
   }
 
@@ -56,8 +59,35 @@ async function request(path, options = {}) {
 
 export const api = {
   // ─── Auth ────────────────────────────────────────────────────
-  login: (email, password) =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  // profile_choice tells the backend this page can show the "Who's signing in?"
+  // picker; userId is the profile then chosen. Older backends ignore both.
+  login: (email, password, userId) =>
+    request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, profile_choice: true, ...(userId ? { user_id: userId } : {}) }),
+    }),
+
+  // What the sign-in page may offer (Google, password reset). 404 on a
+  // backend that predates these routes — callers treat failure as "none".
+  authProviders: () => request('/auth/providers'),
+
+  googleSignIn: (credential, userId) =>
+    request('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential, ...(userId ? { user_id: userId } : {}) }),
+    }),
+
+  forgotPassword: (email) =>
+    request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+
+  validateResetToken: (token) =>
+    request('/auth/reset-password/validate', { method: 'POST', body: JSON.stringify({ token }) }),
+
+  resetPassword: (token, newPassword) =>
+    request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password: newPassword }),
+    }),
 
   register: (data) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
@@ -85,7 +115,7 @@ export const api = {
 
   // ─── Students ───────────────────────────────────────────────
   getStudents: () => request('/students'),
-  getStudentByEmail: (email) => request(`/student?email=${encodeURIComponent(email)}`),
+  getStudent: (recordId) => request(`/students/${encodeURIComponent(recordId)}`),
 
   // ─── Practice ───────────────────────────────────────────────
   getPracticeLogs: (studentId) =>
@@ -97,8 +127,13 @@ export const api = {
   getHomework: (studentName) =>
     request(`/assignments/student/${encodeURIComponent(studentName)}`),
 
+  getHomeworkLibrary: () => request('/library'),
+
   createAssignment: (data) =>
     request('/assignments', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateAssignment: (recordId, data) =>
+    request(`/assignments/${encodeURIComponent(recordId)}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
   logPracticeSession: (data) =>
     request('/practice-log/sessions', { method: 'POST', body: JSON.stringify(data) }),
