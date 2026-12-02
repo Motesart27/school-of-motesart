@@ -1,3 +1,4 @@
+import Chart from 'chart.js/auto';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -335,7 +336,7 @@ export default function PracticeLogPage() {
     if (chartInstance.current) { chartInstance.current.destroy(); chartInstance.current = null; }
     const ctx = chartRef.current;
     const p = P[curPeriod];
-    const Chart = window.Chart;
+
     if (!Chart) return;
 
     if (chartView === 'trend') {

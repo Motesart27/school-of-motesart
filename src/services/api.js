@@ -8,7 +8,9 @@ function parseDetail(detail, fallbackMsg, defaultMsg) {
 }
 
 async function request(path, options = {}) {
-  const token = localStorage.getItem('som_token')
+  const publicAuth = ['/auth/login', '/auth/register', '/auth/google', '/auth/forgot-password',
+    '/auth/reset-password', '/auth/reset-password/validate', '/auth/providers'].includes(path)
+  const token = publicAuth ? null : localStorage.getItem('som_token')
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
   let res
@@ -34,7 +36,7 @@ async function request(path, options = {}) {
   }
   clearTimeout(timeout)
 
-  if (res.status === 401) {
+  if (res.status === 401 && token && localStorage.getItem('som_token') === token) {
     localStorage.removeItem('som_token')
     localStorage.removeItem('som_user')
     window.dispatchEvent(new CustomEvent('som:force-logout'))

@@ -1,24 +1,37 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import api from '../services/api.js'
 import { A } from './authStyles.js'
 
-const MIN_LENGTH = 8
+import { minimumPasswordLength, passwordProblem } from '../services/passwordPolicy.js'
+
+// Capture a directly opened email link once. The token stays in memory and
+// the current history entry is cleaned before the app renders.
+let initialToken = ''
+if (window.location.pathname.replace(/\/$/, '') === '/reset-password') {
+  const url = new URL(window.location.href)
+  const fragment = new URLSearchParams(url.hash.slice(1))
+  initialToken = fragment.get('token') || url.searchParams.get('token') || ''
+  if (fragment.has('token') || url.searchParams.has('token')) {
+    fragment.delete('token')
+    url.searchParams.delete('token')
+    url.hash = fragment.toString()
+    window.history.replaceState(window.history.state, '', url)
+  }
+}
 
 // Screen 4 of the approved sign-in set. Opened from the emailed link
 // (/reset-password?token=…). The link is checked before anything is typed,
 // so an expired or used link says so straight away.
 export default function ResetPassword() {
-  const [params] = useSearchParams()
   const navigate = useNavigate()
-  const token = params.get('token') || ''
+  const [token] = useState(initialToken)
+  useEffect(() => { initialToken = '' }, [])
 
   // 'checking' | 'ready' | 'expired' | 'unavailable'
   const [phase, setPhase] = useState(token ? 'checking' : 'expired')
   const [password, setPassword] = useState('')
-  // Shown by default: there is no "type it twice" field, so seeing it is
-  // how the person catches a typo.
-  const [showPassword, setShowPassword] = useState(true)
+  const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -31,7 +44,7 @@ export default function ResetPassword() {
     return () => { cancelled = true }
   }, [token])
 
-  const longEnough = password.length >= MIN_LENGTH
+  const longEnough = !passwordProblem(password)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -81,7 +94,7 @@ export default function ResetPassword() {
           </h1>
           <p style={{ ...A.body, textAlign: 'center' }}>
             {phase === 'expired'
-              ? 'Reset links work once, for 30 minutes. Ask for a new one and use it right away.'
+              ? 'Reset links expire and work once. Ask for a new one and use it right away.'
               : "The school's server didn't answer. Wait a moment, then open the link from your email again."}
           </p>
           <Link to="/forgot-password" style={A.btn}>Send a new link</Link>
@@ -131,7 +144,7 @@ export default function ResetPassword() {
             ) : (
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="8" /></svg>
             )}
-            <span>At least {MIN_LENGTH} characters</span>
+            <span>{password && passwordProblem(password) || `At least ${minimumPasswordLength} characters`}</span>
           </div>
 
           {error && <p role="alert" style={A.error}>{error}</p>}

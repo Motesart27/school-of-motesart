@@ -62,7 +62,7 @@ export default function ForgotPassword() {
             <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
           </div>
           <h1 style={{ ...A.title, textAlign: 'center' }}>Check your email</h1>
-          <p style={{ ...A.body, textAlign: 'center' }}>If that email has an account, a reset link is on its way.</p>
+          <p style={{ ...A.body, textAlign: 'center' }}>If this address is eligible for a reset, check your inbox.</p>
 
           <ol style={S.steps}>
             <li style={S.step}><span style={S.stepNum}>1</span><span>Open the email from School of Motesart</span></li>
@@ -70,7 +70,7 @@ export default function ForgotPassword() {
             <li style={S.step}><span style={S.stepNum}>3</span><span>Choose a new password</span></li>
           </ol>
 
-          <p style={{ ...A.note, marginBottom: 22 }}>The link works for 30 minutes. Can't find it? Look in spam.</p>
+          <p style={{ ...A.note, marginBottom: 22 }}>Use the link before the expiry time in the email. If you share this address with another profile, contact the school for help.</p>
 
           {error && <p role="alert" style={A.error}>{error}</p>}
           {sentAgain && <p role="status" style={{ ...A.error, ...A.ok }}>Sent again.</p>}
@@ -114,7 +114,7 @@ export default function ForgotPassword() {
               required
               autoComplete="email"
             />
-            <p style={{ ...A.note, marginBottom: 20 }}>Student account? Use the email your family signed up with.</p>
+            <p style={{ ...A.note, marginBottom: 20 }}>Use the email you enrolled with. If family members share it, contact the school for help recovering your profile.</p>
 
             {error && <p role="alert" style={A.error}>{error}</p>}
 
