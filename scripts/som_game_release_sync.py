@@ -36,6 +36,17 @@ def catalog():
     cards = set(re.findall(r"\bid:\s*['\"]([\w-]+)['\"]", dashboard))
     require(ids == cards | {"find-the-note"} and len(ids) == len(games), "Catalog and release register disagree")
     require(register["cadence"] in {"daily", "weekly", "monthly"}, "Invalid games cadence")
+    if register["cadence"] in {"weekly", "monthly"}:
+        decision = register.get("weeklyDecision", {})
+        require(decision.get("myaRecord"), "Weekly cadence requires the curriculum and Game acceptance decision")
+        accepted = decision.get("games", {})
+        for game in games:
+            if game["status"] in {"released", "internal-playtest"}:
+                evidence = accepted.get(game["id"], {})
+                require(evidence.get("gameReview") and evidence.get("curriculumReview"),
+                        "Missing Game or curriculum review for " + game["title"])
+    if register["cadence"] == "monthly":
+        require(register.get("monthlyDecision", {}).get("myaRecord"), "Monthly cadence requires the later stability decision")
     for game in games:
         require(game["status"] in {"released", "internal-playtest", "coming-soon"}, "Unknown release state")
         if game["status"] != "released":
