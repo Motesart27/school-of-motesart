@@ -105,3 +105,29 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 4. Never claim a tool is unavailable without checking
 5. Visual approval before any code
 6. One feature per session
+
+## SESSION — December 2, 2026: Registration boundary repair (BRANCH ONLY — PROTECTED FILE)
+Branch `fix/som-registration-boundary-20261202`, from `main` at `e686198`. **Draft. Not merged, not deployed.** Source: Kimi's ROUTE_TO_CLAUDE handoff for MYA update #44 (SOM Phase 1A), forwarded by Denarius with the instruction to complete it. MYA update #44 and its 26-check ledger were **not available** to this session; the work covers the five defects the handoff describes.
+
+**Approval still needed before merge:** this edits the protected `src/pages/Registration.jsx` and changes what registration looks like and when the account is created. No mockup was approved first; before/after screenshots from the isolated run are the preview. Founder approval of the edit and the screens is required. Codex review and MYA acceptance are pending.
+
+### What changed (one file)
+- Step 1 is a form and the account boundary. Blank or invalid → stays on step 1, focus on the first field that needs fixing, each field says what it needs.
+- The account is created when step 1 is submitted. Steps 2–7 are closed until the server confirms it; step 1 is closed afterwards. A reload mid-setup resumes after step 1.
+- Nothing is selected for the visitor (instrument, experience, three assessment answers, role, avatar). Confirm shows only what was entered.
+- A failed Way You Learn save (HTTP error, no connection, or a 200 that stored nothing) keeps the visitor on Confirm with a message and "Try again". No dashboard.
+- Keyboard and touch: radio inputs inside labels, pills are buttons, labels tied to fields, visible focus, 44 px controls on touch screens.
+- The register request now sends name, email and password only. No dependency added.
+
+### Evidence (`qa/registration_boundary/`)
+- Isolated environment: the compiled bundle in real Chromium, the real backend code (`main` `ca36aeb`) in-process, in-memory stand-in for Airtable, synthetic accounts. Nothing reaches production or Airtable.
+- `probe_defects.py`: all five defects observed on `main`, none on the branch, desktop and phone (`evidence/probe-*.json`).
+- `test_registration_boundary.py`: 87 checks. Branch: 87 passed in each of 4 runs. `main`: 9 passed, 78 failed in the recorded run.
+- `npm run build`: PASS on the branch.
+- **Not verified:** production, the live Airtable base, a real phone, a screen reader's speech.
+
+### Known, not changed here
+- The backend stores none of the role, music, assessment or avatar answers, and creates every account as a student whatever role is picked (`evidence/backend-truth-main-ca36aeb.json`).
+- The Way You Learn step still scores and shows a learning-style label ("Visual learner"); the September ruling retired that. The retirement commits are not on origin.
+- Merges with open PRs #2, #3 and #5 conflict in `Registration.jsx` only (checked with `git merge-tree`). When PR #3 lands, its emailed-code step belongs on step 1, where the account is now created.
+- If a student's `Student Instruments` name has no matching `Students` row, their Way You Learn save cannot succeed, and with this change they are held on Confirm. Check the links before release.
