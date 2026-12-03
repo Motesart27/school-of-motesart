@@ -1,0 +1,72 @@
+{
+  "backend": "backend main ca36aeb",
+  "observations": {
+    "role_sent_with_registration": {
+      "sent": "Parent",
+      "http_status": 200,
+      "role_in_response": "student",
+      "role_stored": "Student"
+    },
+    "answers_sent_with_registration": {
+      "fields_stored_on_the_account": [
+        "Role",
+        "Student / User Name",
+        "User Email",
+        "Password Hash (hashed)"
+      ],
+      "password_stored_as_typed": false,
+      "answer_found_anywhere_in_datastore": {
+        "Kai": false,
+        "Guitar": false,
+        "Gospel": false,
+        "Amazing Grace": false,
+        "Intermediate": false,
+        "2+ years": false,
+        "Comfortably": false,
+        "Perform or take exams": false,
+        "dominant": false
+      },
+      "avatar_in_response_only": "Kai",
+      "tables_written": [
+        "Student Instruments",
+        "Users"
+      ],
+      "datastore_changed": true
+    },
+    "wyl_save_when_everything_is_linked": {
+      "http_status": 200,
+      "status_in_body": "ok",
+      "stored_keys": [
+        "auditory",
+        "dominant",
+        "kinesthetic",
+        "readwrite",
+        "visual",
+        "wyl_last_updated"
+      ]
+    },
+    "wyl_save_when_no_student_row_matches": {
+      "http_status": 200,
+      "status_in_body": "student_not_found",
+      "detail": null,
+      "anything_stored": false
+    },
+    "wyl_save_without_signing_in": {
+      "http_status": 401
+    },
+    "one_learner_saving_over_another": {
+      "http_status": 200,
+      "status_in_body": "ok",
+      "detail": null,
+      "other_learners_profile_changed": true
+    },
+    "sign_in_after_registration": {
+      "http_status": 200,
+      "role": "student"
+    }
+  },
+  "isolation": {
+    "backend_outbound_refused": [],
+    "formulas_not_answered": []
+  }
+}

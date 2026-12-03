@@ -1,0 +1,183 @@
+{
+  "build": "main e686198 (production code)",
+  "viewports": {
+    "desktop": {
+      "d1_blank_submit": {
+        "step_after": "Step 2 of 7",
+        "account_request_sent": false,
+        "accounts_in_datastore": 0
+      },
+      "d2_focus_after_blank_submit": {
+        "active_element": {
+          "tag": "BODY",
+          "id": null,
+          "placeholder": null,
+          "type": null,
+          "ariaInvalid": null
+        },
+        "fields_marked_invalid": 0,
+        "alerts_visible": []
+      },
+      "d3_steps_before_account": {
+        "step_shown_after_clicking_pill": {
+          "WYL": "Step 4 of 7",
+          "Assessment": "Step 5 of 7",
+          "Avatar": "Step 6 of 7"
+        },
+        "furthest_step_with_blank_form": "Step 7 of 7",
+        "accounts_in_datastore": 0,
+        "token_in_browser": false
+      },
+      "d4_first_view_selections": {
+        "account_exists_when_steps_open": false,
+        "role": [
+          "Student"
+        ],
+        "instrument_value": "Piano",
+        "experience": [
+          "Beginner"
+        ],
+        "wyl": [],
+        "assessment": [
+          "Less than 6 months",
+          "With some difficulty",
+          "Just for fun"
+        ],
+        "avatar": [
+          "Zara"
+        ],
+        "confirm_text": [
+          "\ud83d\udc69\ud83c\udffe",
+          "Probe Learner",
+          "probe.learner@example.com",
+          "Student",
+          "\ud83c\udfb5 Music Profile",
+          "Piano \u00b7 Beginner",
+          "\ud83e\udde0 Way You Learn",
+          "Not completed (optional)",
+          "\ud83c\udfaf Assessment",
+          "Less than 6 months \u00b7 Just for fun",
+          "\u2190 Back",
+          "Finish Setup \u2192"
+        ]
+      },
+      "d5_wyl_save_failure": {
+        "server_error_500": {
+          "save_requests": [
+            [
+              "PUT",
+              500
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/student",
+          "left_registration": true,
+          "alerts_visible": []
+        },
+        "reported_not_saved_200": {
+          "save_requests": [
+            [
+              "PUT",
+              200
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/student",
+          "left_registration": true,
+          "alerts_visible": []
+        }
+      }
+    },
+    "phone": {
+      "d1_blank_submit": {
+        "step_after": "Step 2 of 7",
+        "account_request_sent": false,
+        "accounts_in_datastore": 0
+      },
+      "d2_focus_after_blank_submit": {
+        "active_element": {
+          "tag": "BODY",
+          "id": null,
+          "placeholder": null,
+          "type": null,
+          "ariaInvalid": null
+        },
+        "fields_marked_invalid": 0,
+        "alerts_visible": []
+      },
+      "d3_steps_before_account": {
+        "step_shown_after_clicking_pill": {
+          "WYL": "Step 4 of 7",
+          "Assessment": "Step 5 of 7",
+          "Avatar": "Step 6 of 7"
+        },
+        "furthest_step_with_blank_form": "Step 7 of 7",
+        "accounts_in_datastore": 0,
+        "token_in_browser": false
+      },
+      "d4_first_view_selections": {
+        "account_exists_when_steps_open": false,
+        "role": [
+          "Student"
+        ],
+        "instrument_value": "Piano",
+        "experience": [
+          "Beginner"
+        ],
+        "wyl": [],
+        "assessment": [
+          "Less than 6 months",
+          "With some difficulty",
+          "Just for fun"
+        ],
+        "avatar": [
+          "Zara"
+        ],
+        "confirm_text": [
+          "\ud83d\udc69\ud83c\udffe",
+          "Probe Learner",
+          "probe.learner@example.com",
+          "Student",
+          "\ud83c\udfb5 Music Profile",
+          "Piano \u00b7 Beginner",
+          "\ud83e\udde0 Way You Learn",
+          "Not completed (optional)",
+          "\ud83c\udfaf Assessment",
+          "Less than 6 months \u00b7 Just for fun",
+          "\u2190 Back",
+          "Finish Setup \u2192"
+        ]
+      },
+      "d5_wyl_save_failure": {
+        "server_error_500": {
+          "save_requests": [
+            [
+              "PUT",
+              500
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/student",
+          "left_registration": true,
+          "alerts_visible": []
+        },
+        "reported_not_saved_200": {
+          "save_requests": [
+            [
+              "PUT",
+              200
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/student",
+          "left_registration": true,
+          "alerts_visible": []
+        }
+      }
+    }
+  },
+  "isolation": {
+    "backend_outbound_refused": [],
+    "formulas_not_answered": []
+  }
+}
