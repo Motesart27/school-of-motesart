@@ -21,7 +21,7 @@ jobs:
       - name: Check game inventory, routes, mode guard and canonical asset
         run: |
           python3 scripts/som_game_release_sync.py validate
-          node --test verification/rhythm-racer-current.test.mjs
+          node --test verification/rhythm-racer-current.test.mjs verification/rhythm-racer-alias.test.mjs
       - name: Decide whether this games review is due
         id: cadence
         run: echo "due=$(python3 scripts/som_game_release_sync.py due)" >> "$GITHUB_OUTPUT"
@@ -37,3 +37,6 @@ jobs:
         run: |
           sleep 90
           python3 scripts/som_game_release_sync.py live || python3 scripts/som_game_release_sync.py recover
+      - name: Verify the saved phone-preview bookmark independently
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.cadence.outputs.due == 'true')) }}
+        run: node scripts/som_game_alias_sync.mjs
