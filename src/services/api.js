@@ -92,6 +92,9 @@ export const api = {
   getAdminPreviewEnrollments: () => request('/admin/student-preview/enrollments'),
   getAdminPreviewEnrollment: (studentInstrumentId) =>
     request(`/admin/student-preview/enrollments/${encodeURIComponent(studentInstrumentId)}`),
+  getMyEnrollments: () => request('/student-view/enrollments'),
+  getMyEnrollment: (studentInstrumentId) =>
+    request(`/student-view/enrollments/${encodeURIComponent(studentInstrumentId)}`),
 
   // ─── Practice ───────────────────────────────────────────────
   getPracticeLogs: (studentId) =>
