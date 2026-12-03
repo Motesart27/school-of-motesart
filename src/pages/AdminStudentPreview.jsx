@@ -51,11 +51,15 @@ function Detail({ record }) {
 export default function AdminStudentPreview() {
   const navigate = useNavigate()
   const [enrollments, setEnrollments] = useState([])
+  const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
+  const visibleEnrollments = enrollments.filter(item =>
+    `${item.student_name || ''} ${item.instrument || ''}`.toLowerCase().includes(search.trim().toLowerCase())
+  )
 
   useEffect(() => {
     let active = true
@@ -107,9 +111,13 @@ export default function AdminStudentPreview() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>
             <section style={panel} aria-label="Student enrollments">
               <h2 style={{ marginTop: 0 }}>Choose a learner and instrument</h2>
-              {enrollments.length ? (
+              <label htmlFor="enrollment-search" style={{ display: 'block', marginBottom: 6 }}>Find a learner</label>
+              <input id="enrollment-search" type="search" value={search} onChange={event => setSearch(event.target.value)}
+                placeholder="Name or instrument" style={{ width: '100%', boxSizing: 'border-box', padding: 10, marginBottom: 12,
+                  color: '#fff', background: '#11112a', border: '1px solid #767695', borderRadius: 8 }} />
+              {visibleEnrollments.length ? (
                 <ul style={{ padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
-                  {enrollments.map(item => (
+                  {visibleEnrollments.map(item => (
                     <li key={item.student_instrument_id}>
                       <button type="button" style={{ ...button, width: '100%', borderColor: selected === item.student_instrument_id ? '#fff' : '#3bc2b1' }}
                         aria-pressed={selected === item.student_instrument_id}
@@ -120,7 +128,7 @@ export default function AdminStudentPreview() {
                     </li>
                   ))}
                 </ul>
-              ) : <p>No eligible enrollments were returned.</p>}
+              ) : <p>{enrollments.length ? 'No enrollment matches that search.' : 'No eligible enrollments were returned.'}</p>}
             </section>
             {detailLoading ? <p role="status">Loading selected enrollment…</p> : detail ? <Detail record={detail} /> : (
               <section style={panel}><p>Select an enrollment to see its linked homework.</p></section>
