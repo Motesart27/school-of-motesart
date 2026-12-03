@@ -12,6 +12,17 @@
       "skipped": 0
     },
     {
+      "build": "main e686198",
+      "file": "acceptance-before-main-e686198-run2-clean-clone.xml",
+      "sha256": "382c1abbafe7c29a0303f21699b2e68d2109e174dc59cab481c40d64e1f9d26a",
+      "started": "2026-12-03T00:02:15.670304-05:00",
+      "seconds": 327.7,
+      "checks": 87,
+      "passed": 8,
+      "failed": 79,
+      "skipped": 0
+    },
+    {
       "build": "branch 230bbc4",
       "file": "acceptance-after-230bbc4-run1.xml",
       "sha256": "62a682a4446d418ee659952a0ae2e6cf57b57e95bc6646366e6cbb90f771b271",
@@ -54,6 +65,17 @@
       "passed": 87,
       "failed": 0,
       "skipped": 0
+    },
+    {
+      "build": "branch 230bbc4",
+      "file": "acceptance-after-d67b955-run5-clean-clone.xml",
+      "sha256": "38c7b60b1b8fae34ebcdc27094673d0859de6a5871955592e0013f4caaaa8bd7",
+      "started": "2026-12-03T00:00:12.708022-05:00",
+      "seconds": 80.5,
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
     }
   ],
   "by_group": [
@@ -64,7 +86,7 @@
       "checks": 44,
       "passed_every_run": 0,
       "not_passed_every_run": 44,
-      "runs": 1
+      "runs": 2
     },
     {
       "group": "PS",
@@ -73,16 +95,16 @@
       "checks": 14,
       "passed_every_run": 0,
       "not_passed_every_run": 14,
-      "runs": 1
+      "runs": 2
     },
     {
       "group": "WS",
       "title": "Way You Learn save",
       "build": "main e686198",
       "checks": 16,
-      "passed_every_run": 4,
-      "not_passed_every_run": 12,
-      "runs": 1
+      "passed_every_run": 3,
+      "not_passed_every_run": 13,
+      "runs": 2
     },
     {
       "group": "KB",
@@ -91,7 +113,7 @@
       "checks": 6,
       "passed_every_run": 1,
       "not_passed_every_run": 5,
-      "runs": 1
+      "runs": 2
     },
     {
       "group": "TT",
@@ -100,7 +122,7 @@
       "checks": 5,
       "passed_every_run": 2,
       "not_passed_every_run": 3,
-      "runs": 1
+      "runs": 2
     },
     {
       "group": "ISO",
@@ -109,7 +131,7 @@
       "checks": 2,
       "passed_every_run": 2,
       "not_passed_every_run": 0,
-      "runs": 1
+      "runs": 2
     },
     {
       "group": "RB",
@@ -118,7 +140,7 @@
       "checks": 44,
       "passed_every_run": 44,
       "not_passed_every_run": 0,
-      "runs": 4
+      "runs": 5
     },
     {
       "group": "PS",
@@ -127,7 +149,7 @@
       "checks": 14,
       "passed_every_run": 14,
       "not_passed_every_run": 0,
-      "runs": 4
+      "runs": 5
     },
     {
       "group": "WS",
@@ -136,7 +158,7 @@
       "checks": 16,
       "passed_every_run": 16,
       "not_passed_every_run": 0,
-      "runs": 4
+      "runs": 5
     },
     {
       "group": "KB",
@@ -145,7 +167,7 @@
       "checks": 6,
       "passed_every_run": 6,
       "not_passed_every_run": 0,
-      "runs": 4
+      "runs": 5
     },
     {
       "group": "TT",
@@ -154,7 +176,7 @@
       "checks": 5,
       "passed_every_run": 5,
       "not_passed_every_run": 0,
-      "runs": 4
+      "runs": 5
     },
     {
       "group": "ISO",
@@ -163,7 +185,7 @@
       "checks": 2,
       "passed_every_run": 2,
       "not_passed_every_run": 0,
-      "runs": 4
+      "runs": 5
     }
   ],
   "checks": [
@@ -662,7 +684,7 @@
     {
       "check": "ws06_with_no_answers_nothing_is_sent_and_setup_finishes[phone]",
       "group": "WS",
-      "main e686198": "passed",
+      "main e686198": "varies: passed, failed",
       "branch 230bbc4": "passed"
     },
     {

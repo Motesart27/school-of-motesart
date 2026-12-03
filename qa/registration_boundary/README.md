@@ -57,19 +57,24 @@ python probe_defects.py --label "<revision>" --out evidence/<name>
 `SOM_QA_FONTS_DIR` (optional) points at a folder holding `node_modules/@fontsource/{dm-sans,outfit,syne}`
 so screenshots use the real typefaces without contacting Google Fonts.
 
-## Recorded on 2 December 2026
+## Recorded on 2 and 3 December 2026
 
 Frontend `main` at `e686198` and this branch at `230bbc4`, both against backend `main` at `ca36aeb`.
 
-| | Checks | Passed | Runs |
+| | Checks | Passed in every run | Runs |
 |---|---|---|---|
-| `main` (production code) | 87 | 9 | 1 |
-| this branch | 87 | 87 | 4, all identical |
+| `main` (production code) | 87 | 8 | 2 (9 passed, then 8) |
+| this branch | 87 | 87 | 5, all identical |
 
-On `main` three of the Way You Learn checks pass or fail by timing, because that code does not
-wait for the save; an earlier unrecorded run had 8 passing. A check on `main` also fails when
-it depends on a step that is itself broken, so 78 is not a count of separate defects. The five
-defects themselves are in `evidence/probe-before-main-e686198.json` and `evidence/probe-after-230bbc4.json`.
+The last run of each build was made from a clean clone of GitHub, not from the working copy the
+change was written in: `main` at `e686198`, and the branch at the pull request head `d67b955`, whose
+`src/` tree (`6418647d`) is identical to `230bbc4`. The defect probe was rerun on that clean build too
+and observed the same as `evidence/probe-after-230bbc4.json` (`evidence/probe-after-d67b955-clean-clone.json`).
+
+On `main` one Way You Learn check (`ws06 ... [phone]`) passed in one run and failed in the other,
+because that code does not wait for the save. A check on `main` also fails when it depends on a step
+that is itself broken, so the number failing is not a count of separate defects. The five defects themselves are in
+`evidence/probe-before-main-e686198.json` and `evidence/probe-after-230bbc4.json`.
 
 ## What these checks do not prove
 

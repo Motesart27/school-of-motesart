@@ -1,0 +1,171 @@
+{
+  "build": "branch d67b955 (clean clone)",
+  "viewports": {
+    "desktop": {
+      "d1_blank_submit": {
+        "step_after": "Step 1 of 7",
+        "account_request_sent": false,
+        "accounts_in_datastore": 0
+      },
+      "d2_focus_after_blank_submit": {
+        "active_element": {
+          "tag": "INPUT",
+          "id": "reg-firstName",
+          "placeholder": "John",
+          "type": null,
+          "ariaInvalid": "true"
+        },
+        "fields_marked_invalid": 4,
+        "alerts_visible": []
+      },
+      "d3_steps_before_account": {
+        "step_shown_after_clicking_pill": {
+          "WYL": "Step 1 of 7",
+          "Assessment": "Step 1 of 7",
+          "Avatar": "Step 1 of 7"
+        },
+        "furthest_step_with_blank_form": "Step 1 of 7",
+        "accounts_in_datastore": 0,
+        "token_in_browser": false
+      },
+      "d4_first_view_selections": {
+        "account_exists_when_steps_open": true,
+        "role": [],
+        "instrument_value": "",
+        "experience": [],
+        "wyl": [],
+        "assessment": [],
+        "avatar": [],
+        "confirm_text": [
+          "Confirm your profile",
+          "Make sure everything looks right",
+          "Probe Learner",
+          "probe.learner@example.com",
+          "\ud83c\udfb5 Music Profile",
+          "Not answered (optional)",
+          "\ud83e\udde0 Way You Learn",
+          "Not completed (optional)",
+          "\ud83c\udfaf Assessment",
+          "Not answered (optional)",
+          "\u2190 Back",
+          "Finish Setup \u2192"
+        ]
+      },
+      "d5_wyl_save_failure": {
+        "server_error_500": {
+          "save_requests": [
+            [
+              "PUT",
+              500
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/register",
+          "left_registration": false,
+          "alerts_visible": [
+            "Your Way You Learn answers were not saved.\nYou are still on this step and your answers are still here. Check your connection, then try again."
+          ]
+        },
+        "reported_not_saved_200": {
+          "save_requests": [
+            [
+              "PUT",
+              200
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/register",
+          "left_registration": false,
+          "alerts_visible": [
+            "Your Way You Learn answers were not saved.\nYou are still on this step and your answers are still here. Check your connection, then try again."
+          ]
+        }
+      }
+    },
+    "phone": {
+      "d1_blank_submit": {
+        "step_after": "Step 1 of 7",
+        "account_request_sent": false,
+        "accounts_in_datastore": 0
+      },
+      "d2_focus_after_blank_submit": {
+        "active_element": {
+          "tag": "INPUT",
+          "id": "reg-firstName",
+          "placeholder": "John",
+          "type": null,
+          "ariaInvalid": "true"
+        },
+        "fields_marked_invalid": 4,
+        "alerts_visible": []
+      },
+      "d3_steps_before_account": {
+        "step_shown_after_clicking_pill": {
+          "WYL": "Step 1 of 7",
+          "Assessment": "Step 1 of 7",
+          "Avatar": "Step 1 of 7"
+        },
+        "furthest_step_with_blank_form": "Step 1 of 7",
+        "accounts_in_datastore": 0,
+        "token_in_browser": false
+      },
+      "d4_first_view_selections": {
+        "account_exists_when_steps_open": true,
+        "role": [],
+        "instrument_value": "",
+        "experience": [],
+        "wyl": [],
+        "assessment": [],
+        "avatar": [],
+        "confirm_text": [
+          "Confirm your profile",
+          "Make sure everything looks right",
+          "Probe Learner",
+          "probe.learner@example.com",
+          "\ud83c\udfb5 Music Profile",
+          "Not answered (optional)",
+          "\ud83e\udde0 Way You Learn",
+          "Not completed (optional)",
+          "\ud83c\udfaf Assessment",
+          "Not answered (optional)",
+          "\u2190 Back",
+          "Finish Setup \u2192"
+        ]
+      },
+      "d5_wyl_save_failure": {
+        "server_error_500": {
+          "save_requests": [
+            [
+              "PUT",
+              500
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/register",
+          "left_registration": false,
+          "alerts_visible": [
+            "Your Way You Learn answers were not saved.\nYou are still on this step and your answers are still here. Check your connection, then try again."
+          ]
+        },
+        "reported_not_saved_200": {
+          "save_requests": [
+            [
+              "PUT",
+              200
+            ]
+          ],
+          "saved_in_datastore": false,
+          "page_after_finish": "/register",
+          "left_registration": false,
+          "alerts_visible": [
+            "Your Way You Learn answers were not saved.\nYou are still on this step and your answers are still here. Check your connection, then try again."
+          ]
+        }
+      }
+    }
+  },
+  "isolation": {
+    "backend_outbound_refused": [],
+    "formulas_not_answered": []
+  }
+}
