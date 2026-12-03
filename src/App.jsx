@@ -42,6 +42,17 @@ function ProtectedRoute({ children }) {
   return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
 }
 
+function LearnerRoute({ children, allowParent = false }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/" replace />
+  const role = (user.role || '').toLowerCase()
+  if (role === 'parent' && !allowParent) return <Navigate to="/parent" replace />
+  if (role !== 'student' && role !== 'parent') {
+    return <Navigate to={['admin', 'teacher', 'ambassador'].includes(role) ? '/dashboard' : '/'} replace />
+  }
+  return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
+}
+
 function TeacherRoute({ children }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/" replace />
@@ -70,7 +81,7 @@ function ParentRoute({ children }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/" replace />
   const role = (user.role || '').toLowerCase()
-  if (role !== 'parent' && role !== 'admin') return <Navigate to="/student" replace />
+  if (role !== 'parent') return <Navigate to="/dashboard" replace />
   return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
 }
 
@@ -92,7 +103,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/dashboard" element={<DashboardRedirect />} />
-      <Route path="/student" element={<ProtectedRoute><StudentEnrollmentHome /></ProtectedRoute>} />
+      <Route path="/student" element={<LearnerRoute><StudentEnrollmentHome /></LearnerRoute>} />
       <Route path="/tami" element={<ProtectedRoute><TamiDashboard /></ProtectedRoute>} />
       <Route path="/teacher" element={<TeacherRoute><TeacherDashboard /></TeacherRoute>} />
       <Route path="/teacher-tami" element={<TeacherRoute><TeacherTamiDashboard /></TeacherRoute>} />
@@ -102,7 +113,7 @@ export default function App() {
       <Route path="/ambassador" element={<AmbassadorRoute><AmbassadorDashboard /></AmbassadorRoute>} />
       <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
       <Route path="/games" element={<ProtectedRoute><GamesDashboard /></ProtectedRoute>} />
-      <Route path="/homework" element={<ProtectedRoute><StudentEnrollmentHome homework /></ProtectedRoute>} />
+      <Route path="/homework" element={<LearnerRoute allowParent><StudentEnrollmentHome homework /></LearnerRoute>} />
       <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
       <Route path="/practice" element={<ProtectedRoute><PracticeTracking /></ProtectedRoute>} />
       <Route path="/practice-log" element={<ProtectedRoute><PracticeLogPage /></ProtectedRoute>} />
