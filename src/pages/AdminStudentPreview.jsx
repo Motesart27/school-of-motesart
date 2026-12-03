@@ -78,8 +78,8 @@ export default function AdminStudentPreview() {
           start a game, submit homework, or change a practice record.
         </p>
         <p style={{ padding: 12, borderRadius: 8, background: '#34301d', color: '#f5da89' }}>
-          The current student Home screen contains sample metrics. This view shows only the
-          selected enrollment's returned homework; practice and game saving require separate verification.
+          This preview shares its enrollment summary with the proposed student and parent Home screens.
+          Practice and game saving require separate verification.
         </p>
         {error && <p role="alert" style={{ color: '#ffb6b6' }}>{error}</p>}
         {loading ? <p role="status">Loading enrollments…</p> : (
