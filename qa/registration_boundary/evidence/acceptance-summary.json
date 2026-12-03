@@ -1,0 +1,715 @@
+{
+  "runs": [
+    {
+      "build": "main e686198",
+      "file": "acceptance-before-main-e686198.xml",
+      "sha256": "8e712f6dbfc6fd87c7be5945e5f0def5497022c86bc0a5db9f0c8c76ae708ec3",
+      "started": "2026-12-02T23:33:16.775752-05:00",
+      "seconds": 318.6,
+      "checks": 87,
+      "passed": 9,
+      "failed": 78,
+      "skipped": 0
+    },
+    {
+      "build": "main e686198",
+      "file": "acceptance-before-main-e686198-run2-clean-clone.xml",
+      "sha256": "382c1abbafe7c29a0303f21699b2e68d2109e174dc59cab481c40d64e1f9d26a",
+      "started": "2026-12-03T00:02:15.670304-05:00",
+      "seconds": 327.7,
+      "checks": 87,
+      "passed": 8,
+      "failed": 79,
+      "skipped": 0
+    },
+    {
+      "build": "branch 230bbc4",
+      "file": "acceptance-after-230bbc4-run1.xml",
+      "sha256": "62a682a4446d418ee659952a0ae2e6cf57b57e95bc6646366e6cbb90f771b271",
+      "started": "2026-12-02T23:27:36.282882-05:00",
+      "seconds": 77.8,
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "build": "branch 230bbc4",
+      "file": "acceptance-after-230bbc4-run2.xml",
+      "sha256": "28da1c8650a4fa9db1b20f7e0628b0db59031a5c21a23f64fba8f405198fff79",
+      "started": "2026-12-02T23:28:55.106493-05:00",
+      "seconds": 79.7,
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "build": "branch 230bbc4",
+      "file": "acceptance-after-230bbc4-run3.xml",
+      "sha256": "d681af5e56911ff52ed4b4643a6384243acf3dd9cb894bc95063e382f3eed628",
+      "started": "2026-12-02T23:30:15.691675-05:00",
+      "seconds": 77.3,
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "build": "branch 230bbc4",
+      "file": "acceptance-after-230bbc4-run4-final-harness.xml",
+      "sha256": "6873b03457282c0c12932c8f701de97ab810a09fcd83915e189d0950f8303bbf",
+      "started": "2026-12-02T23:40:33.228410-05:00",
+      "seconds": 84.9,
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "build": "branch 230bbc4",
+      "file": "acceptance-after-d67b955-run5-clean-clone.xml",
+      "sha256": "38c7b60b1b8fae34ebcdc27094673d0859de6a5871955592e0013f4caaaa8bd7",
+      "started": "2026-12-03T00:00:12.708022-05:00",
+      "seconds": 80.5,
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "by_group": [
+    {
+      "group": "RB",
+      "title": "Registration boundary (step 1, account, later steps)",
+      "build": "main e686198",
+      "checks": 44,
+      "passed_every_run": 0,
+      "not_passed_every_run": 44,
+      "runs": 2
+    },
+    {
+      "group": "PS",
+      "title": "Nothing selected for the visitor",
+      "build": "main e686198",
+      "checks": 14,
+      "passed_every_run": 0,
+      "not_passed_every_run": 14,
+      "runs": 2
+    },
+    {
+      "group": "WS",
+      "title": "Way You Learn save",
+      "build": "main e686198",
+      "checks": 16,
+      "passed_every_run": 3,
+      "not_passed_every_run": 13,
+      "runs": 2
+    },
+    {
+      "group": "KB",
+      "title": "Keyboard",
+      "build": "main e686198",
+      "checks": 6,
+      "passed_every_run": 1,
+      "not_passed_every_run": 5,
+      "runs": 2
+    },
+    {
+      "group": "TT",
+      "title": "Phone-sized touch screen",
+      "build": "main e686198",
+      "checks": 5,
+      "passed_every_run": 2,
+      "not_passed_every_run": 3,
+      "runs": 2
+    },
+    {
+      "group": "ISO",
+      "title": "Run stayed isolated",
+      "build": "main e686198",
+      "checks": 2,
+      "passed_every_run": 2,
+      "not_passed_every_run": 0,
+      "runs": 2
+    },
+    {
+      "group": "RB",
+      "title": "Registration boundary (step 1, account, later steps)",
+      "build": "branch 230bbc4",
+      "checks": 44,
+      "passed_every_run": 44,
+      "not_passed_every_run": 0,
+      "runs": 5
+    },
+    {
+      "group": "PS",
+      "title": "Nothing selected for the visitor",
+      "build": "branch 230bbc4",
+      "checks": 14,
+      "passed_every_run": 14,
+      "not_passed_every_run": 0,
+      "runs": 5
+    },
+    {
+      "group": "WS",
+      "title": "Way You Learn save",
+      "build": "branch 230bbc4",
+      "checks": 16,
+      "passed_every_run": 16,
+      "not_passed_every_run": 0,
+      "runs": 5
+    },
+    {
+      "group": "KB",
+      "title": "Keyboard",
+      "build": "branch 230bbc4",
+      "checks": 6,
+      "passed_every_run": 6,
+      "not_passed_every_run": 0,
+      "runs": 5
+    },
+    {
+      "group": "TT",
+      "title": "Phone-sized touch screen",
+      "build": "branch 230bbc4",
+      "checks": 5,
+      "passed_every_run": 5,
+      "not_passed_every_run": 0,
+      "runs": 5
+    },
+    {
+      "group": "ISO",
+      "title": "Run stayed isolated",
+      "build": "branch 230bbc4",
+      "checks": 2,
+      "passed_every_run": 2,
+      "not_passed_every_run": 0,
+      "runs": 5
+    }
+  ],
+  "checks": [
+    {
+      "check": "iso01_a_complete_run_reaches_nothing_outside_the_isolated_environment[desktop]",
+      "group": "ISO",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "iso01_a_complete_run_reaches_nothing_outside_the_isolated_environment[phone]",
+      "group": "ISO",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "kb01_account_step_works_from_the_keyboard",
+      "group": "KB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "kb02_enter_on_a_blank_form_moves_focus_to_the_first_field",
+      "group": "KB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "kb03_whole_setup_works_from_the_keyboard",
+      "group": "KB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "kb04_every_keyboard_stop_shows_where_focus_is",
+      "group": "KB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "kb05_fields_and_groups_have_names_assistive_technology_can_read",
+      "group": "KB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "kb06_closed_steps_are_not_keyboard_stops",
+      "group": "KB",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps01_role_step_opens_with_nothing_selected[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps01_role_step_opens_with_nothing_selected[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps02_music_step_opens_with_nothing_selected[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps02_music_step_opens_with_nothing_selected[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps03_assessment_step_opens_with_nothing_selected[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps03_assessment_step_opens_with_nothing_selected[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps04_avatar_and_wyl_steps_open_with_nothing_selected[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps04_avatar_and_wyl_steps_open_with_nothing_selected[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps05_confirm_shows_no_answer_the_visitor_did_not_give[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps05_confirm_shows_no_answer_the_visitor_did_not_give[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps06_confirm_shows_exactly_what_the_visitor_chose[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps06_confirm_shows_exactly_what_the_visitor_chose[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps07_changing_an_answer_replaces_it[desktop]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ps07_changing_an_answer_replaces_it[phone]",
+      "group": "PS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb01_blank_submission_stays_on_step_1[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb01_blank_submission_stays_on_step_1[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb02_blank_submission_focuses_first_field_and_explains_each[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb02_blank_submission_focuses_first_field_and_explains_each[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-email-blank]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-email-malformed]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-email-not-an-address]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-first-name-spaces-only]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-last-name-blank]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-password-blank]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-password-too-short]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[desktop-two-problems-first-wins]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-email-blank]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-email-malformed]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-email-not-an-address]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-first-name-spaces-only]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-last-name-blank]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-password-blank]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-password-too-short]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb03_invalid_submission_stays_and_focuses_first_invalid_field[phone-two-problems-first-wins]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb04_fixing_a_field_clears_its_message[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb04_fixing_a_field_clears_its_message[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb05_later_steps_cannot_be_opened_before_the_account_exists[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb05_later_steps_cannot_be_opened_before_the_account_exists[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb06_email_that_is_not_enrolled_stays_on_step_1[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb06_email_that_is_not_enrolled_stays_on_step_1[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb07_email_that_already_has_an_account_stays_on_step_1[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb07_email_that_already_has_an_account_stays_on_step_1[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb08_server_error_while_creating_the_account_stays_on_step_1[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb08_server_error_while_creating_the_account_stays_on_step_1[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb09_no_connection_while_creating_the_account_stays_on_step_1[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb09_no_connection_while_creating_the_account_stays_on_step_1[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb10_valid_submission_creates_the_account_then_opens_the_later_steps[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb10_valid_submission_creates_the_account_then_opens_the_later_steps[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb11_pressing_twice_creates_one_account[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb11_pressing_twice_creates_one_account[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb12_while_the_account_request_is_unanswered_nothing_opens[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb12_while_the_account_request_is_unanswered_nothing_opens[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb13_step_1_cannot_be_reopened_once_the_account_exists[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb13_step_1_cannot_be_reopened_once_the_account_exists[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb14_reloading_mid_setup_resumes_after_the_account_step[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb14_reloading_mid_setup_resumes_after_the_account_step[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb15_account_request_carries_only_what_the_visitor_typed[desktop]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "rb15_account_request_carries_only_what_the_visitor_typed[phone]",
+      "group": "RB",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "tt01_every_control_is_at_least_44_by_44",
+      "group": "TT",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "tt02_no_step_scrolls_sideways",
+      "group": "TT",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "tt03_controls_do_not_overlap",
+      "group": "TT",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "tt04_taps_select_answers",
+      "group": "TT",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "tt05_blank_submission_on_a_phone_scrolls_the_first_field_into_view",
+      "group": "TT",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws01_successful_save_reaches_the_dashboard[desktop]",
+      "group": "WS",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws01_successful_save_reaches_the_dashboard[phone]",
+      "group": "WS",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws02_server_error_is_shown_and_does_not_reach_the_dashboard[desktop]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws02_server_error_is_shown_and_does_not_reach_the_dashboard[phone]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws03_a_200_that_stored_nothing_is_treated_as_not_saved[desktop]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws03_a_200_that_stored_nothing_is_treated_as_not_saved[phone]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws04_no_connection_is_shown_and_does_not_reach_the_dashboard[desktop]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws04_no_connection_is_shown_and_does_not_reach_the_dashboard[phone]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws05_trying_again_after_a_failure_saves_and_continues[desktop]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws05_trying_again_after_a_failure_saves_and_continues[phone]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws06_with_no_answers_nothing_is_sent_and_setup_finishes[desktop]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws06_with_no_answers_nothing_is_sent_and_setup_finishes[phone]",
+      "group": "WS",
+      "main e686198": "varies: passed, failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws07_the_save_is_made_for_the_visitors_own_account[desktop]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws07_the_save_is_made_for_the_visitors_own_account[phone]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws08_pressing_finish_twice_sends_one_save[desktop]",
+      "group": "WS",
+      "main e686198": "passed",
+      "branch 230bbc4": "passed"
+    },
+    {
+      "check": "ws08_pressing_finish_twice_sends_one_save[phone]",
+      "group": "WS",
+      "main e686198": "failed",
+      "branch 230bbc4": "passed"
+    }
+  ]
+}

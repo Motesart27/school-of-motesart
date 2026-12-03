@@ -105,3 +105,43 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 4. Never claim a tool is unavailable without checking
 5. Visual approval before any code
 6. One feature per session
+
+## SESSION — December 2–3, 2026: Registration boundary repair (BRANCH ONLY — PROTECTED FILE)
+Branch `fix/som-registration-boundary-20261202`, from `main` at `e686198`, open as **draft PR #8**. **Not merged. Production not deployed** (Netlify production is still `e686198`, published Dec 1). Netlify built its usual preview for the PR; it talks to the production backend, so do not register a real student through it. Source: Kimi's ROUTE_TO_CLAUDE handoff for MYA update #44 (SOM Phase 1A), forwarded by Denarius with the instruction to complete it. MYA update #44 and its 26-check ledger were **not available** to this session; the work covers the five defects the handoff describes.
+
+**Approval still needed before merge:** this edits the protected `src/pages/Registration.jsx` and changes what registration looks like and when the account is created. No mockup was approved first; before/after screenshots from the isolated run are the preview. Founder approval of the edit and the screens is required. Codex review and MYA acceptance are pending.
+
+### What changed (one file)
+- Step 1 is a form and the account boundary. Blank or invalid → stays on step 1, focus on the first field that needs fixing, each field says what it needs.
+- The account is created when step 1 is submitted. Steps 2–7 are closed until the server confirms it; step 1 is closed afterwards. A reload mid-setup resumes after step 1.
+- Nothing is selected for the visitor (instrument, experience, three assessment answers, role, avatar). Confirm shows only what was entered.
+- A failed Way You Learn save (HTTP error, no connection, or a 200 that stored nothing) keeps the visitor on Confirm with a message and "Try again". No dashboard.
+- Keyboard and touch: radio inputs inside labels, pills are buttons, labels tied to fields, visible focus, 44 px controls on touch screens.
+- The register request now sends name, email and password only. No dependency added.
+
+### Evidence (`qa/registration_boundary/`)
+- Isolated environment: the compiled bundle in real Chromium, the real backend code (`main` `ca36aeb`) in-process, in-memory stand-in for Airtable, synthetic accounts. Nothing reaches production or Airtable.
+- `probe_defects.py`: all five defects observed on `main`, none on the branch, desktop and phone (`evidence/probe-*.json`).
+- `test_registration_boundary.py`: 87 checks. Branch: 87 passed in each of 5 runs. `main`: 8 passed in both recorded runs (9, then 8; one check varies by timing).
+- Re-verified Dec 3 from a clean clone of GitHub: PR head `d67b955` (same `src/` tree as `230bbc4`) builds and passes 87 of 87; the defect probe on that build matches the recorded one.
+- `npm run build`: PASS on the branch.
+- **Not verified:** production, the live Airtable base, a real phone, a screen reader's speech.
+
+### Known, not changed here
+- The backend stores none of the role, music, assessment or avatar answers, and creates every account as a student whatever role is picked (`evidence/backend-truth-main-ca36aeb.json`).
+- The Way You Learn step still scores and shows a learning-style label ("Visual learner"); the September ruling retired that. The retirement commits are not on origin.
+- Merges with open PRs #2, #3 and #5 conflict in `Registration.jsx`; #3 and #5 also conflict in this handoff file, where each appends a session section (checked with `git merge-tree`, Dec 3). When PR #3 lands, its emailed-code step belongs on step 1, where the account is now created.
+- If a student's `Student Instruments` name has no matching `Students` row, their Way You Learn save cannot succeed, and with this change they are held on Confirm. Check the links before release.
+
+### Returned Dec 3 (nothing below is accepted yet)
+- Return for MYA and Codex: project doc `claude/SOM_PHASE1A_UPDATE44_CLAUDE_RETURN_2026-12-03.md`, with an evidence zip handed to the founder.
+- Workload view (claude.ai artifact, private to the founder): "SOM Phase 1A Workload". It shows 5 defective and 21 evidence-pending checks as relayed, 0 reviewed by Codex, 0 accepted by MYA.
+- Still open: the 26-check ledger was never supplied, so the other 21 checks are untouched; no ADHDrun start, branch or test environment was named by MYA; no real phone; founder approval, Codex review and MYA acceptance are all pending.
+
+### Dec 3, second pass: PR #8 against EA01–EA26 (read-only; no application code changed, no test run)
+- MYA's Dec 3 dispatch supplied the Phase 1A package with EA01–EA26. The line above saying the ledger was never supplied is superseded.
+- One result per requirement: 4 met on this draft and tested in isolation (EA01, EA03, EA10, EA21); 6 partly met (EA02, EA05, EA06, EA07, EA12, EA22); 4 not met or not built (EA04, EA08, EA09, EA11); 8 depend on other draft PRs (EA13–EA20); 4 not done (EA23–EA26). Accepted by MYA: 0. Independently re-run: 0.
+- Nine corrections specified, none built: one password rule; avatar titles only; Way You Learn completeness and wording; the role step; storing onboarding answers; saved progress and resume; the emailed code on step 1; fit with PRs #2, #3 and #5; a new student's home content.
+- Read from code, not run: against backend PR #39's emailed-code registration this branch's step 1 cannot finish; PR #5 does not contain PR #3's latest commit.
+- Files: project doc `claude/SOM_PHASE1A_EA01-EA26_RECONCILIATION_2026-12-03.md`; results as CSV and JSON; nine screen proposals for Jean (a claude.ai design canvas and a PDF); the workload view updated. This handoff file is the only file changed on the branch in this pass.
+- Next: MYA names the scope and the isolated test environment; Jean decides the screens; then the backend PRs, #2 and #3 land, this branch is rebased with the corrections, and every check is run again there. Still a draft. No merge, no deploy.

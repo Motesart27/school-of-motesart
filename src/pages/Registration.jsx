@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../services/api.js'
@@ -18,6 +18,15 @@ const css = `
   .reg-avatar-card:hover{border-color:rgba(217,70,239,0.4);}
   input::placeholder{color:rgba(255,255,255,0.25);}
   select option{background:#1c2333;color:#fff;}
+  .reg-input{outline:none;}
+  .reg-input:focus-visible{border-color:#d946ef !important;box-shadow:0 0 0 3px rgba(217,70,239,0.35);}
+  .reg-input[aria-invalid="true"]{border-color:#f87171 !important;}
+  .reg-input[aria-invalid="true"]:focus-visible{box-shadow:0 0 0 3px rgba(248,113,113,0.35);}
+  .reg-choice{position:relative;}
+  .reg-choice input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none;}
+  .reg-choice:has(input:focus-visible),.reg-pill:focus-visible,.reg-btn:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+  @supports not selector(:has(*)){.reg-choice:focus-within{outline:2px solid #fff;outline-offset:2px;}}
+  @media (pointer:coarse){.reg-pill,.reg-chip,.reg-wyl-opt{min-height:44px;}}
 `
 
 const ROLES = [
@@ -120,70 +129,198 @@ const DURATIONS = ['Less than 6 months', '6 months–2 years', '2+ years']
 const READINGS  = ['Not at all', 'With some difficulty', 'Comfortably']
 const GOALS     = ['Just for fun', 'Play for friends/family', 'Perform or take exams']
 const STEPS     = ['Profile', 'Role', 'Music', 'WYL', 'Assessment', 'Avatar', 'Confirm']
+const INSTRUMENTS = ['Piano','Guitar','Violin','Voice','Drums','Bass','Cello','Flute','Trumpet','Saxophone']
+
+// Same shape the backend accepts for an email address.
+const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+const PROFILE_FIELDS = ['firstName', 'lastName', 'email', 'password']
+// Remembers, for this tab only, that this visitor's account already exists,
+// so a reload mid-setup does not send them back to create it a second time.
+const RESUME_KEY = 'som_reg_account'
+
+function profileProblems({ firstName, lastName, email, password }) {
+  const problems = {}
+  if (!firstName.trim()) problems.firstName = 'Enter your first name.'
+  if (!lastName.trim())  problems.lastName  = 'Enter your last name.'
+  if (!email.trim()) problems.email = 'Enter your email address.'
+  else if (!EMAIL_RE.test(email.trim())) problems.email = 'Enter a full email address, like name@example.com.'
+  if (!password) problems.password = 'Create a password.'
+  else if (password.length < 6) problems.password = 'Use at least 6 characters.'
+  return problems
+}
+
+// Which profile field a refusal from the server is about, if any.
+function fieldForRefusal(err) {
+  if (!(err?.status >= 400 && err?.status < 500) || err.status === 429) return null
+  const msg = String(err?.message || '')
+  if (/password/i.test(msg)) return 'password'
+  if (err.status === 404 || err.status === 409 || /email|account|student record|enroll/i.test(msg)) return 'email'
+  if (/name/i.test(msg)) return 'firstName'
+  return null
+}
 
 export default function RegistrationPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
-  const [step, setStep] = useState(0)
-  const [role, setRole] = useState('Student')
-  const [avatar, setAvatar] = useState(0)
-  const [exp, setExp] = useState('Beginner')
+  const { user, login, updateUser } = useAuth()
+  // The account this visitor created on step 1. Every later step needs it.
+  const [account, setAccount] = useState(() => {
+    try {
+      const id = sessionStorage.getItem(RESUME_KEY)
+      return id && user?.id === id ? { id } : null
+    } catch { return null }
+  })
+  const [step, setStep] = useState(() => (account ? 1 : 0))
+  const [role, setRole] = useState('')
+  const [avatar, setAvatar] = useState(null)
+  const [exp, setExp] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [genre, setGenre] = useState('')
   const [song, setSong] = useState('')
-  const [instrument, setInstrument] = useState('Piano')
+  const [instrument, setInstrument] = useState('')
   const [wylAnswers, setWylAnswers] = useState(Array(10).fill(null))
-  const [assessmentDuration, setAssessmentDuration] = useState(0)
-  const [assessmentReading, setAssessmentReading] = useState(1)
-  const [assessmentGoal, setAssessmentGoal] = useState(0)
+  const [assessmentDuration, setAssessmentDuration] = useState(null)
+  const [assessmentReading, setAssessmentReading] = useState(null)
+  const [assessmentGoal, setAssessmentGoal] = useState(null)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [saveError, setSaveError] = useState('')
+  const [wylSaved, setWylSaved] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const submitting = useRef(false)
+  const fieldRefs = useRef({})
+  const alertRef = useRef(null)
+  const titleRef = useRef(null)
+  const focusNext = useRef(null)
+  const lastView = useRef(null)
+
   const wyl = scoreWYL(wylAnswers)
-  const go = (dir) => { setError(''); setStep(s => Math.max(0, Math.min(6, s + dir))) }
+
+  // Step 1 is the only open step until the account exists. After that it is
+  // closed (the account cannot be created twice) and steps 2–7 are open.
+  const firstOpen = account ? 1 : 0
+  const lastOpen  = account ? 6 : 0
+  const canVisit  = (i) => i >= firstOpen && i <= lastOpen
+  const view      = canVisit(step) ? step : firstOpen
+  const goTo = (i) => {
+    const next = Math.max(firstOpen, Math.min(lastOpen, i))
+    setError(''); setSaveError(''); setStep(next)
+  }
+  const go = (dir) => goTo(view + dir)
   const setWylAnswer = (qIdx, type) => {
+    setWylSaved(false)
     setWylAnswers(prev => { const next = [...prev]; next[qIdx] = type; return next })
   }
+  const setProfileField = (key, setter) => (e) => {
+    setter(e.target.value)
+    if (fieldErrors[key]) setFieldErrors(prev => ({ ...prev, [key]: undefined }))
+  }
 
-  const finish = async () => {
-    const fullName = `${firstName} ${lastName}`.trim()
-    if (!fullName || !email || !password) { setError('Please fill in name, email and password'); return }
-    if (password.length < 6) { setError('Password must be at least 6 characters'); return }
-    setError(''); setIsSubmitting(true)
+  // Keyboard and screen-reader focus: to the first field with a problem, to a
+  // message that needs reading, or to the heading of a step just opened.
+  useEffect(() => {
+    const target = focusNext.current
+    if (target) {
+      focusNext.current = null
+      const el = target === 'alert' ? alertRef.current : fieldRefs.current[target]
+      if (el) el.focus()
+    } else if (lastView.current !== null && lastView.current !== view && titleRef.current) {
+      titleRef.current.focus()
+    }
+    lastView.current = view
+  })
+
+  // Step 1: check the form, then create the account. Nothing past this step
+  // opens unless the server confirms the account exists.
+  const createAccount = async (e) => {
+    e.preventDefault()
+    if (submitting.current || account) return
+    const problems = profileProblems({ firstName, lastName, email, password })
+    const firstProblem = PROFILE_FIELDS.find(k => problems[k])
+    if (firstProblem) {
+      focusNext.current = firstProblem
+      setError(''); setFieldErrors(problems)
+      return
+    }
+    submitting.current = true
+    setError(''); setFieldErrors({}); setIsSubmitting(true)
     try {
-      const user = await api.register({
-        name: fullName, email, password, role,
-        avatar: AVATARS[avatar]?.name || '',
-        instrument, genre, song, experience: exp,
-        assessment: {
-          duration: DURATIONS[assessmentDuration],
-          reading: READINGS[assessmentReading],
-          goal: GOALS[assessmentGoal],
-        },
-        wyl: {
-          visual: wyl.visual, auditory: wyl.auditory,
-          readwrite: wyl.readwrite, kinesthetic: wyl.kinesthetic,
-          dominant: wyl.dominant,
-        },
+      const res = await api.register({
+        name: `${firstName.trim()} ${lastName.trim()}`,
+        email: email.trim(),
+        password,
       })
-      const userData = user.user || user
-      const token = user.token || userData?.token || null
+      const userData = res?.user || res
+      const token = res?.token || userData?.token || null
+      if (!token || !userData?.id) throw new Error('unconfirmed')
       login(userData, token)
-      const userId = user.user?.id || user.id
-      if (wyl && userId) api.updateWYL(userId, wyl).catch(() => {})
-      navigate('/dashboard')
+      try { sessionStorage.setItem(RESUME_KEY, userData.id) } catch { /* resume is a convenience only */ }
+      setPassword('')
+      setAccount({ id: userData.id })
+      setStep(1)
     } catch (err) {
-      const msg = typeof err?.message === 'string' ? err.message : 'Registration failed. Please try again.'
-      setError(msg)
+      const field = fieldForRefusal(err)
+      if (field) {
+        focusNext.current = field
+        setFieldErrors({ [field]: err.message })
+      } else {
+        const status = err?.status
+        focusNext.current = 'alert'
+        setError(
+          status >= 400 && status < 500 && typeof err?.message === 'string' ? err.message
+          : status >= 500 ? 'We couldn’t create your account just now. Please try again.'
+          : err?.message === 'unconfirmed' ? 'The server did not confirm your account. Please try again.'
+          : 'We couldn’t reach the school’s server, so your account was not created. Check your connection and try again.'
+        )
+      }
+    } finally {
+      submitting.current = false
       setIsSubmitting(false)
     }
   }
 
-  const pillState = (i) => i < step ? 'done' : i === step ? 'active' : 'upcoming'
-  const dotState  = (i) => i < step ? 'done' : i === step ? 'active' : 'inactive'
+  // Last step: save the Way You Learn answers the visitor gave. If the save
+  // does not succeed they stay here and are told so; no dashboard.
+  const finish = async () => {
+    if (submitting.current || !account) return
+    submitting.current = true
+    setError(''); setSaveError(''); setIsSubmitting(true)
+    try {
+      if (wyl.answered > 0 && !wylSaved) {
+        const res = await api.updateWYL(account.id, {
+          visual: wyl.visual, auditory: wyl.auditory,
+          readwrite: wyl.readwrite, kinesthetic: wyl.kinesthetic,
+          dominant: wyl.dominant,
+        })
+        // The server can answer 200 without having stored anything.
+        if (res?.status !== 'ok') throw new Error('not saved')
+        setWylSaved(true)
+      }
+      if (avatar !== null) updateUser({ avatar: AVATARS[avatar].name })
+      try { sessionStorage.removeItem(RESUME_KEY) } catch { /* nothing to clear */ }
+      navigate('/dashboard')
+    } catch (err) {
+      focusNext.current = 'alert'
+      setSaveError('Your Way You Learn answers were not saved.')
+      submitting.current = false
+      setIsSubmitting(false)
+    }
+  }
+
+  const invalid = (key) => fieldErrors[key]
+    ? { 'aria-invalid': 'true', 'aria-describedby': `reg-${key}-error` }
+    : {}
+  const fullName = `${firstName} ${lastName}`.trim() || user?.name || ''
+  const musicSummary = [instrument, exp, genre, song].filter(Boolean).join(' · ')
+  const assessmentSummary = [
+    DURATIONS[assessmentDuration], READINGS[assessmentReading], GOALS[assessmentGoal],
+  ].filter(Boolean).join(' · ')
+
+  const pillState = (i) => i < view ? 'done' : i === view ? 'active' : 'upcoming'
+  const dotState  = (i) => i < view ? 'done' : i === view ? 'active' : 'inactive'
 
   return (
     <div style={S.page}>
@@ -191,19 +328,24 @@ export default function RegistrationPage() {
 
       <div style={S.topLabel}>School of Motesart — Registration</div>
 
-      <div style={S.stepNav}>
+      <div style={S.stepNav} role="group" aria-label="Registration steps">
         {STEPS.map((s, i) => (
-          <div
+          <button
+            type="button"
             key={s}
-            onClick={() => setStep(i)}
+            className="reg-pill"
+            onClick={() => goTo(i)}
+            disabled={!canVisit(i)}
+            aria-current={i === view ? 'step' : undefined}
             style={{
               ...S.stepPill,
               ...(pillState(i) === 'active' ? S.stepPillActive : {}),
               ...(pillState(i) === 'done'   ? S.stepPillDone  : {}),
+              ...(canVisit(i) ? {} : S.stepPillLocked),
             }}
           >
             {i + 1} · {s}
-          </div>
+          </button>
         ))}
       </div>
 
@@ -220,7 +362,7 @@ export default function RegistrationPage() {
 
         <div style={S.cardTitle}>School of <span style={S.cardAccent}>Motesart</span></div>
 
-        <div style={S.stepIndicator}>Step {step + 1} of 7</div>
+        <div style={S.stepIndicator}>Step {view + 1} of 7</div>
 
         <div style={S.progressDots}>
           {Array.from({length: 7}).map((_, i) => (
@@ -233,106 +375,121 @@ export default function RegistrationPage() {
           ))}
         </div>
 
-        {/* STEP 0 — Profile */}
-        {step === 0 && (
-          <div style={S.stepBody}>
-            <div style={S.stepTitle}>Set up your profile</div>
+        {/* STEP 0 — Profile. Submitting this form creates the account. */}
+        {view === 0 && (
+          <form style={S.stepBody} onSubmit={createAccount} noValidate>
+            <h2 ref={titleRef} tabIndex={-1} style={S.stepTitle}>Set up your profile</h2>
             <div style={S.stepSub}>Tell us a bit about yourself</div>
             <div style={S.confidenceAnchor}>Takes less than 2 minutes — we'll personalize your learning style.</div>
             <div style={S.fieldRow}>
               <div style={S.field}>
-                <label style={S.label}>First Name *</label>
-                <input style={S.input} placeholder="John" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                <label htmlFor="reg-firstName" style={S.label}>First Name *</label>
+                <input id="reg-firstName" className="reg-input" style={S.input} placeholder="John" autoComplete="given-name" required
+                  ref={el => { fieldRefs.current.firstName = el }} {...invalid('firstName')}
+                  value={firstName} onChange={setProfileField('firstName', setFirstName)} />
+                {fieldErrors.firstName && <p id="reg-firstName-error" style={S.fieldError}>{fieldErrors.firstName}</p>}
               </div>
               <div style={S.field}>
-                <label style={S.label}>Last Name *</label>
-                <input style={S.input} placeholder="Doe" value={lastName} onChange={e => setLastName(e.target.value)} />
+                <label htmlFor="reg-lastName" style={S.label}>Last Name *</label>
+                <input id="reg-lastName" className="reg-input" style={S.input} placeholder="Doe" autoComplete="family-name" required
+                  ref={el => { fieldRefs.current.lastName = el }} {...invalid('lastName')}
+                  value={lastName} onChange={setProfileField('lastName', setLastName)} />
+                {fieldErrors.lastName && <p id="reg-lastName-error" style={S.fieldError}>{fieldErrors.lastName}</p>}
               </div>
             </div>
             <div style={S.field}>
-              <label style={S.label}>Email *</label>
-              <input style={S.input} type="email" placeholder="you@email.com" value={email} onChange={e => setEmail(e.target.value)} />
+              <label htmlFor="reg-email" style={S.label}>Email *</label>
+              <input id="reg-email" className="reg-input" style={S.input} type="email" placeholder="you@email.com" autoComplete="email" required
+                ref={el => { fieldRefs.current.email = el }} {...invalid('email')}
+                value={email} onChange={setProfileField('email', setEmail)} />
+              {fieldErrors.email && <p id="reg-email-error" style={S.fieldError}>{fieldErrors.email}</p>}
             </div>
             <div style={S.field}>
-              <label style={S.label}>Password *</label>
-              <input style={S.input} type="password" placeholder="Create a password (min 6 chars)" value={password} onChange={e => setPassword(e.target.value)} />
+              <label htmlFor="reg-password" style={S.label}>Password *</label>
+              <input id="reg-password" className="reg-input" style={S.input} type="password" placeholder="Create a password (min 6 chars)" autoComplete="new-password" required
+                ref={el => { fieldRefs.current.password = el }} {...invalid('password')}
+                value={password} onChange={setProfileField('password', setPassword)} />
+              {fieldErrors.password && <p id="reg-password-error" style={S.fieldError}>{fieldErrors.password}</p>}
             </div>
-            {error && <p style={S.error}>{error}</p>}
-            <button style={S.btnPrimary} onClick={() => go(1)}>Continue →</button>
-          </div>
+            {error && <p ref={alertRef} tabIndex={-1} role="alert" style={S.error}>{error}</p>}
+            <button type="submit" className="reg-btn" style={{...S.btnPrimary, opacity: isSubmitting ? 0.6 : 1}} disabled={isSubmitting}>
+              {isSubmitting ? 'Creating account…' : 'Create account →'}
+            </button>
+          </form>
         )}
 
         {/* STEP 1 — Role */}
-        {step === 1 && (
+        {view === 1 && (
           <div style={S.stepBody}>
-            <div style={S.stepTitle}>Choose your role</div>
+            <h2 ref={titleRef} tabIndex={-1} id="reg-role-title" style={S.stepTitle}>Choose your role</h2>
             <div style={S.stepSub}>How will you use School of Motesart?</div>
-            <div style={S.roleGrid}>
+            <div style={S.roleGrid} role="radiogroup" aria-labelledby="reg-role-title">
               {ROLES.map(r => (
-                <div
+                <label
                   key={r.name}
-                  className="reg-role-card"
-                  onClick={() => setRole(r.name)}
+                  className="reg-role-card reg-choice"
                   style={{
                     ...S.roleCard,
                     ...(role === r.name ? S.roleCardSel : {}),
                   }}
                 >
-                  <div style={{ fontSize: 22, marginBottom: 6, width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', margin: '0 auto 6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {r.img ? <img src={r.img} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : r.icon}
-                  </div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{r.name}</div>
-                  <div style={{ fontSize: 10, color: COLORS.textSecondary, marginTop: 2 }}>{r.desc}</div>
-                </div>
+                  <input type="radio" name="reg-role" checked={role === r.name} onChange={() => setRole(r.name)} />
+                  <span aria-hidden="true" style={{ fontSize: 22, marginBottom: 6, width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', margin: '0 auto 6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {r.img ? <img src={r.img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : r.icon}
+                  </span>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#fff' }}>{r.name}</span>
+                  <span style={{ display: 'block', fontSize: 10, color: COLORS.textSecondary, marginTop: 2 }}>{r.desc}</span>
+                </label>
               ))}
             </div>
             <div style={S.btnRow}>
-              <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
-              <button style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
+              <button type="button" className="reg-btn" style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
             </div>
           </div>
         )}
 
         {/* STEP 2 — Music */}
-        {step === 2 && (
+        {view === 2 && (
           <div style={S.stepBody}>
-            <div style={S.stepTitle}>Your music journey</div>
+            <h2 ref={titleRef} tabIndex={-1} style={S.stepTitle}>Your music journey</h2>
             <div style={S.stepSub}>Help T.A.M.i personalize your experience</div>
             <div style={S.field}>
-              <label style={S.label}>Favorite Genre</label>
-              <input style={S.input} placeholder="e.g. R&B, Classical, Pop" value={genre} onChange={e => setGenre(e.target.value)} />
+              <label htmlFor="reg-genre" style={S.label}>Favorite Genre</label>
+              <input id="reg-genre" className="reg-input" style={S.input} placeholder="e.g. R&B, Classical, Pop" value={genre} onChange={e => setGenre(e.target.value)} />
             </div>
             <div style={S.field}>
-              <label style={S.label}>Favorite Song</label>
-              <input style={S.input} placeholder="e.g. Moonlight Sonata" value={song} onChange={e => setSong(e.target.value)} />
+              <label htmlFor="reg-song" style={S.label}>Favorite Song</label>
+              <input id="reg-song" className="reg-input" style={S.input} placeholder="e.g. Moonlight Sonata" value={song} onChange={e => setSong(e.target.value)} />
             </div>
             <div style={S.field}>
-              <label style={S.label}>Primary Instrument</label>
-              <select style={S.input} value={instrument} onChange={e => setInstrument(e.target.value)}>
-                {['Piano','Guitar','Violin','Voice','Drums','Bass','Cello','Flute','Trumpet','Saxophone'].map(i => <option key={i}>{i}</option>)}
+              <label htmlFor="reg-instrument" style={S.label}>Primary Instrument</label>
+              <select id="reg-instrument" className="reg-input" style={S.input} value={instrument} onChange={e => setInstrument(e.target.value)}>
+                <option value="">Choose an instrument</option>
+                {INSTRUMENTS.map(i => <option key={i}>{i}</option>)}
               </select>
             </div>
             <div style={S.field}>
-              <label style={S.label}>Experience Level</label>
-              <div style={S.chips}>
+              <div id="reg-exp-label" style={S.label}>Experience Level</div>
+              <div style={S.chips} role="radiogroup" aria-labelledby="reg-exp-label">
                 {['Beginner','Intermediate','Advanced'].map(e => (
-                  <div key={e} className="reg-chip" onClick={() => setExp(e)} style={{...S.chip, ...(exp === e ? S.chipSel : {})}}>
+                  <label key={e} className="reg-chip reg-choice" style={{...S.chip, ...(exp === e ? S.chipSel : {})}}>
+                    <input type="radio" name="reg-exp" checked={exp === e} onChange={() => setExp(e)} />
                     {e}
-                  </div>
+                  </label>
                 ))}
               </div>
             </div>
             <div style={S.btnRow}>
-              <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
-              <button style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
+              <button type="button" className="reg-btn" style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
+              <button type="button" className="reg-btn" style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
             </div>
           </div>
         )}
 
         {/* STEP 3 — WYL */}
-        {step === 3 && (
+        {view === 3 && (
           <div style={S.stepBody}>
-            <div style={S.stepTitle}>Way You Learn</div>
+            <h2 ref={titleRef} tabIndex={-1} style={S.stepTitle}>Way You Learn</h2>
             <div style={S.stepSub}>Helps T.A.M.i teach the way that works best for you</div>
             <div style={S.wylProgressBar}>
               {WYL_QUESTIONS.map((_, i) => (
@@ -345,113 +502,122 @@ export default function RegistrationPage() {
             </div>
             <div style={S.wylScroll}>
               {WYL_QUESTIONS.map((q, qi) => (
-                <div key={qi} style={{...S.wylQ, ...(wylAnswers[qi] ? S.wylQAnswered : {})}}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: '#fff', marginBottom: 8, lineHeight: 1.5 }}>
+                <div key={qi} role="radiogroup" aria-labelledby={`reg-wyl-q${qi}`} style={{...S.wylQ, ...(wylAnswers[qi] ? S.wylQAnswered : {})}}>
+                  <div id={`reg-wyl-q${qi}`} style={{ fontSize: 12, fontWeight: 600, color: '#fff', marginBottom: 8, lineHeight: 1.5 }}>
                     {qi + 1}. {q.q}
                   </div>
                   {q.opts.map((o, oi) => (
-                    <div
+                    <label
                       key={oi}
-                      className={`reg-wyl-opt ${wylAnswers[qi] === o.type ? 'sel' : ''}`}
-                      onClick={() => setWylAnswer(qi, o.type)}
+                      className={`reg-wyl-opt reg-choice ${wylAnswers[qi] === o.type ? 'sel' : ''}`}
                       style={S.wylOpt}
                     >
-                      <div className="reg-radio" style={{
+                      <input type="radio" name={`reg-wyl-${qi}`} checked={wylAnswers[qi] === o.type} onChange={() => setWylAnswer(qi, o.type)} />
+                      <span className="reg-radio" aria-hidden="true" style={{
                         ...S.radio,
                         ...(wylAnswers[qi] === o.type ? S.radioSel : {}),
                       }} />
                       {o.label}
-                    </div>
+                    </label>
                   ))}
                 </div>
               ))}
             </div>
             <div style={S.btnRow}>
-              <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
-              <button style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
+              <button type="button" className="reg-btn" style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
+              <button type="button" className="reg-btn" style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
             </div>
           </div>
         )}
 
         {/* STEP 4 — Assessment */}
-        {step === 4 && (
+        {view === 4 && (
           <div style={S.stepBody}>
-            <div style={S.stepTitle}>Music Assessment</div>
+            <h2 ref={titleRef} tabIndex={-1} style={S.stepTitle}>Music Assessment</h2>
             <div style={S.stepSub}>Helps T.A.M.i set your starting point</div>
             <div style={{ marginBottom: 14 }}>
-              <div style={S.assessLabel}>How long have you been learning {instrument}?</div>
-              <div style={S.chips}>
+              <div id="reg-duration-label" style={S.assessLabel}>How long have you been learning {instrument || 'your instrument'}?</div>
+              <div style={S.chips} role="radiogroup" aria-labelledby="reg-duration-label">
                 {DURATIONS.map((d, i) => (
-                  <div key={d} className="reg-chip" onClick={() => setAssessmentDuration(i)} style={{...S.chip, ...(assessmentDuration === i ? S.chipSel : {})}}>{d}</div>
+                  <label key={d} className="reg-chip reg-choice" style={{...S.chip, ...(assessmentDuration === i ? S.chipSel : {})}}>
+                    <input type="radio" name="reg-duration" checked={assessmentDuration === i} onChange={() => setAssessmentDuration(i)} />
+                    {d}
+                  </label>
                 ))}
               </div>
             </div>
             <div style={{ marginBottom: 14 }}>
-              <div style={S.assessLabel}>Can you read sheet music?</div>
-              <div style={S.chips}>
+              <div id="reg-reading-label" style={S.assessLabel}>Can you read sheet music?</div>
+              <div style={S.chips} role="radiogroup" aria-labelledby="reg-reading-label">
                 {READINGS.map((r, i) => (
-                  <div key={r} className="reg-chip" onClick={() => setAssessmentReading(i)} style={{...S.chip, ...(assessmentReading === i ? S.chipSel : {})}}>{r}</div>
+                  <label key={r} className="reg-chip reg-choice" style={{...S.chip, ...(assessmentReading === i ? S.chipSel : {})}}>
+                    <input type="radio" name="reg-reading" checked={assessmentReading === i} onChange={() => setAssessmentReading(i)} />
+                    {r}
+                  </label>
                 ))}
               </div>
             </div>
             <div style={{ marginBottom: 14 }}>
-              <div style={S.assessLabel}>What is your goal?</div>
-              <div style={S.chips}>
+              <div id="reg-goal-label" style={S.assessLabel}>What is your goal?</div>
+              <div style={S.chips} role="radiogroup" aria-labelledby="reg-goal-label">
                 {GOALS.map((g, i) => (
-                  <div key={g} className="reg-chip" onClick={() => setAssessmentGoal(i)} style={{...S.chip, ...(assessmentGoal === i ? S.chipSel : {})}}>{g}</div>
+                  <label key={g} className="reg-chip reg-choice" style={{...S.chip, ...(assessmentGoal === i ? S.chipSel : {})}}>
+                    <input type="radio" name="reg-goal" checked={assessmentGoal === i} onChange={() => setAssessmentGoal(i)} />
+                    {g}
+                  </label>
                 ))}
               </div>
             </div>
             <div style={S.btnRow}>
-              <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
-              <button style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
+              <button type="button" className="reg-btn" style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
+              <button type="button" className="reg-btn" style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
             </div>
           </div>
         )}
 
         {/* STEP 5 — Avatar */}
-        {step === 5 && (
+        {view === 5 && (
           <div style={S.stepBody}>
-            <div style={S.stepTitle}>Choose your avatar</div>
+            <h2 ref={titleRef} tabIndex={-1} id="reg-avatar-title" style={S.stepTitle}>Choose your avatar</h2>
             <div style={S.stepSub}>Pick a character that represents you</div>
-            <div style={S.avatarGrid}>
+            <div style={S.avatarGrid} role="radiogroup" aria-labelledby="reg-avatar-title">
               {AVATARS.map((a, i) => (
-                <div
+                <label
                   key={a.name}
-                  className="reg-avatar-card"
-                  onClick={() => setAvatar(i)}
+                  className="reg-avatar-card reg-choice"
                   style={{...S.avatarCard, ...(avatar === i ? S.avatarCardSel : {})}}
                 >
-                  {avatar === i && <div style={S.avatarCheck}>✓</div>}
-                  <div style={{ fontSize: 36, marginBottom: 6 }}>{a.emoji}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>{a.name}</div>
-                  <div style={{ fontSize: 9, color: COLORS.textSecondary, marginTop: 2 }}>{a.role}</div>
-                </div>
+                  <input type="radio" name="reg-avatar" checked={avatar === i} onChange={() => setAvatar(i)} />
+                  {avatar === i && <span style={S.avatarCheck} aria-hidden="true">✓</span>}
+                  <span style={{ display: 'block', fontSize: 36, marginBottom: 6 }} aria-hidden="true">{a.emoji}</span>
+                  <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#fff' }}>{a.name}</span>
+                  <span style={{ display: 'block', fontSize: 9, color: COLORS.textSecondary, marginTop: 2 }}>{a.role}</span>
+                </label>
               ))}
             </div>
             <div style={S.btnRow}>
-              <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
-              <button style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
+              <button type="button" className="reg-btn" style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
+              <button type="button" className="reg-btn" style={{...S.btnPrimary, flex: 1}} onClick={() => go(1)}>Continue →</button>
             </div>
           </div>
         )}
 
-        {/* STEP 6 — Confirm */}
-        {step === 6 && (
+        {/* STEP 6 — Confirm. Shows only what the visitor entered or chose. */}
+        {view === 6 && (
           <div style={S.stepBody}>
-            <div style={S.stepTitle}>Confirm your profile</div>
+            <h2 ref={titleRef} tabIndex={-1} style={S.stepTitle}>Confirm your profile</h2>
             <div style={S.stepSub}>Make sure everything looks right</div>
             <div style={S.confirmCard}>
-              <div style={{ fontSize: 32 }}>{AVATARS[avatar].emoji}</div>
+              {avatar !== null && <div style={{ fontSize: 32 }}>{AVATARS[avatar].emoji}</div>}
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>{`${firstName} ${lastName}`.trim() || 'Your Name'}</div>
-                <div style={{ fontSize: 11, color: COLORS.textSecondary, marginTop: 2 }}>{email || 'your@email.com'}</div>
-                <div style={S.roleBadge}>{role}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>{fullName || 'Your Name'}</div>
+                <div style={{ fontSize: 11, color: COLORS.textSecondary, marginTop: 2 }}>{email || user?.email || 'your@email.com'}</div>
+                {role && <div style={S.roleBadge}>{role}</div>}
               </div>
             </div>
             <div style={S.detailCard}>
               <div style={S.detailCardTitle}>🎵 Music Profile</div>
-              <div style={{ color: COLORS.textSecondary, fontSize: 12 }}>{instrument} · {exp}{genre ? ` · ${genre}` : ''}</div>
+              <div style={{ color: COLORS.textSecondary, fontSize: 12 }}>{musicSummary || 'Not answered (optional)'}</div>
             </div>
             <div style={S.detailCard}>
               <div style={S.detailCardTitle}>🧠 Way You Learn</div>
@@ -462,17 +628,24 @@ export default function RegistrationPage() {
             </div>
             <div style={S.detailCard}>
               <div style={S.detailCardTitle}>🎯 Assessment</div>
-              <div style={{ color: COLORS.textSecondary, fontSize: 12 }}>{DURATIONS[assessmentDuration]} · {GOALS[assessmentGoal]}</div>
+              <div style={{ color: COLORS.textSecondary, fontSize: 12 }}>{assessmentSummary || 'Not answered (optional)'}</div>
             </div>
-            {error && <p style={S.error}>{error}</p>}
+            {saveError && (
+              <div ref={alertRef} tabIndex={-1} role="alert" style={S.saveAlert}>
+                <strong style={{ display: 'block', color: '#fff' }}>{saveError}</strong>
+                You are still on this step and your answers are still here. Check your connection, then try again.
+              </div>
+            )}
             <div style={S.btnRow}>
-              <button style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
+              <button type="button" className="reg-btn" style={S.btnSecondary} onClick={() => go(-1)}>← Back</button>
               <button
+                type="button"
+                className="reg-btn"
                 style={{...S.btnPrimary, flex: 1, opacity: isSubmitting ? 0.6 : 1}}
                 onClick={finish}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Creating Account...' : 'Finish Setup →'}
+                {isSubmitting ? 'Saving…' : saveError ? 'Try again →' : 'Finish Setup →'}
               </button>
             </div>
           </div>
@@ -519,6 +692,7 @@ const S = {
     background: 'rgba(217,70,239,0.05)',
     color: 'rgba(217,70,239,0.6)',
   },
+  stepPillLocked: { cursor: 'not-allowed', opacity: 0.55 },
   card: {
     background: COLORS.cardBg,
     border: `1px solid ${COLORS.cardBorder}`,
@@ -545,7 +719,7 @@ const S = {
   dotDone:     { width: 14, background: COLORS.accent, opacity: 0.4 },
   dotInactive: { width: 14, background: 'rgba(255,255,255,0.1)' },
   stepBody:    { width: '100%' },
-  stepTitle:   { fontSize: 22, fontWeight: 800, color: '#fff', marginBottom: 3, fontFamily: FONTS.display },
+  stepTitle:   { fontSize: 22, fontWeight: 800, color: '#fff', marginBottom: 3, fontFamily: FONTS.display, outline: 'none' },
   stepSub:     { fontSize: 13, color: COLORS.textSecondary, marginBottom: 10 },
   confidenceAnchor: {
     fontSize: 11, color: COLORS.textMuted,
@@ -562,7 +736,14 @@ const S = {
     border: `1px solid ${COLORS.cardBorder}`,
     borderRadius: 10, padding: '12px 14px',
     color: '#fff', fontSize: 14, fontFamily: FONTS.body,
-    outline: 'none', boxSizing: 'border-box',
+    boxSizing: 'border-box', minHeight: 44,
+  },
+  fieldError: { color: COLORS.error, fontSize: 12, margin: '5px 0 0', lineHeight: 1.4 },
+  saveAlert: {
+    background: 'rgba(248,113,113,0.1)',
+    border: '1px solid rgba(248,113,113,0.4)',
+    borderRadius: 10, padding: '10px 12px', marginTop: 4,
+    color: '#fecaca', fontSize: 12, lineHeight: 1.5, width: '100%', outline: 'none',
   },
   btnPrimary: {
     background: GRADIENTS.primary,
@@ -587,6 +768,7 @@ const S = {
     borderRadius: 8, padding: '8px 14px',
     fontSize: 12, cursor: 'pointer', color: COLORS.textSecondary,
     transition: 'all .15s',
+    display: 'inline-flex', alignItems: 'center',
   },
   chipSel: {
     borderColor: COLORS.accent,
