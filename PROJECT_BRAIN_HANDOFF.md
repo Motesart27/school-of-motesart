@@ -105,3 +105,9 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 4. Never claim a tool is unavailable without checking
 5. Visual approval before any code
 6. One feature per session
+
+## SESSION — December 2, 2026: Teacher assignment fail-closed proposal
+- Branch `codex/teacher-assignment-failclosed-20261202`; draft PR #4. Base `e686198732bfdc51634bace4d7723a4097fd293e`, code commit `1680a83c72bf51d356a0ad1a071e3697713084ca`. Not merged or deployed.
+- `src/pages/TeacherDashboard.jsx`: the existing Create Assignment modal remains visible for review, but its fields and submit are disabled with an explanation before any typing. The POST that discarded recipient and notes is removed.
+- Local Vite production build passed; synthetic teacher browser click confirmed visible notice, disabled controls, and zero `POST /assignments`; `git diff --check` passed. Independent QA approved this as draft containment only.
+- This does not restore teacher assignment creation or close RA-30. Before enabling it, define and implement verified recipient/profile/instrument selection, durable instructions, atomic backend publish and independent readback. MYA must reconcile release pair, writer custody and acceptance; no learner records were written.

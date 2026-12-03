@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import api from '../services/api.js'
 import { useNavigate } from 'react-router-dom'
 import useIsMobile from '../hooks/useIsMobile.js'
 import tamiImg from './assets/image-1-nav-tab-active.png';
@@ -71,7 +70,6 @@ export default function TeacherDashboard() {
 
  // create assignment form
  const [newAssignment, setNewAssignment] = useState({ title:'', assignTo:'all', dueDate:'', notes:'' })
- const [assignmentSaving, setAssignmentSaving] = useState(false)
 
  // message form
  const [message, setMessage] = useState({ to:'all', subject:'', body:'' })
@@ -98,27 +96,6 @@ export default function TeacherDashboard() {
  const handleSendMessage = () => {
  setMessageSent(true)
  setTimeout(() => { setMessageSent(false); setShowMessagePanel(false); setMessage({ to:'all', subject:'', body:'' }) }, 2000)
- }
-
- async function handleCreateAssignment() {
-   if (!newAssignment.title.trim()) return
-   setAssignmentSaving(true)
-   try {
-     const user = JSON.parse(localStorage.getItem('som_user') || '{}')
-     // notes and assignTo not sent — no backend columns exist yet
-     await api.createAssignment({
-       title: newAssignment.title.trim(),
-       due_date: newAssignment.dueDate || null,
-       type: 'Homework',
-       created_by: user.name || user.email || 'Teacher',
-     })
-     setNewAssignment({ title:'', assignTo:'all', dueDate:'', notes:'' })
-     setShowCreateAssignment(false)
-   } catch (err) {
-     console.error('createAssignment failed:', err)
-   } finally {
-     setAssignmentSaving(false)
-   }
  }
 
  const overlayStyle = { position:'fixed', inset:0, background:'rgba(0,0,0,0.6)', zIndex:500, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }
@@ -185,6 +162,10 @@ export default function TeacherDashboard() {
  <div style={overlayStyle} onClick={() => setShowCreateAssignment(false)}>
  <div style={modalStyle} onClick={e => e.stopPropagation()}>
  <div style={{ fontSize:16, fontWeight:700, color:'#fff', marginBottom:16 }}>° Create Assignment</div>
+ <p role="status" style={{ color:'#fbbf24', lineHeight:1.5, margin:'0 0 12px' }}>
+   Assignment creation is unavailable here because the student, instrument, and instructions cannot be saved together. No assignment will be created from this form.
+ </p>
+ <fieldset disabled style={{ border:0, padding:0, margin:0, opacity:0.55 }}>
  <div style={{ marginBottom:10 }}>
  <div style={{ fontSize:10, color:'#6b7280', marginBottom:4 }}>Title</div>
  <input value={newAssignment.title} onChange={e => setNewAssignment(p => ({...p, title:e.target.value}))} placeholder="e.g. Practice C Major Scale" style={{ width:'100%', background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, padding:'8px 10px', color:'#fff', fontSize:12, outline:'none' }} />
@@ -208,9 +189,10 @@ export default function TeacherDashboard() {
  <div style={{ fontSize:10, color:'#6b7280', marginBottom:4 }}>Notes / Instructions</div>
  <textarea value={newAssignment.notes} onChange={e => setNewAssignment(p => ({...p, notes:e.target.value}))} placeholder="Optional instructions..." rows={3} style={{ width:'100%', background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, padding:'8px 10px', color:'#fff', fontSize:12, outline:'none', resize:'vertical' }} />
  </div>
+ </fieldset>
  <div style={{ display:'flex', gap:8 }}>
  <button onClick={() => setShowCreateAssignment(false)} style={{ flex:1, padding:'9px', borderRadius:8, border:'1px solid rgba(255,255,255,0.1)', background:'transparent', color:'#9ca3af', fontSize:12, fontWeight:600, cursor:'pointer' }}>Cancel</button>
- <button onClick={handleCreateAssignment} disabled={assignmentSaving} style={{ flex:1, padding:'9px', borderRadius:8, border:'none', background:'linear-gradient(90deg,#7c3aed,#2dd4bf)', color:'#fff', fontSize:12, fontWeight:700, cursor:'pointer', opacity: assignmentSaving ? 0.6 : 1 }}>{assignmentSaving ? 'Saving…' : 'Create Assignment'}</button>
+ <button disabled aria-disabled="true" title="Assignment creation is unavailable" style={{ flex:1, padding:'9px', borderRadius:8, border:'none', background:'linear-gradient(90deg,#7c3aed,#2dd4bf)', color:'#fff', fontSize:12, fontWeight:700, cursor:'not-allowed', opacity:0.45 }}>Create Assignment</button>
  </div>
  </div>
  </div>
