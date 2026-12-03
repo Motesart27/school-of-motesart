@@ -7,6 +7,11 @@
   color: #f5f4ff;
 }
 .rr-current nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
   padding: 2px max(16px, env(safe-area-inset-right)) 2px max(16px, env(safe-area-inset-left));
 }
 .rr-current a {

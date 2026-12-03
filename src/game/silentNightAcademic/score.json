@@ -1,0 +1,172 @@
+{
+  "meter": [
+    6,
+    8
+  ],
+  "ticksPerQuarter": 4,
+  "ticksPerBar": 12,
+  "publisherPdf": "https://www.mutopiaproject.org/ftp/GruberFX/stille_nacht/stille_nacht-a4.pdf",
+  "publisherPdfSha256": "aa5a83261ec971b94e7b179b00a2b6cd789f1460342d255f0c681e2dcd61960c",
+  "machineScore": "https://www.mutopiaproject.org/ftp/GruberFX/stille_nacht/stille_nacht.ly",
+  "edition": "Mutopia 2008/02/19-1295, Stille Nacht soprano melody transposed from B-flat to C",
+  "phrases": [
+    {
+      "number": 1,
+      "degrees": [
+        "5",
+        "6",
+        "5",
+        "3",
+        "5",
+        "6",
+        "5",
+        "3"
+      ],
+      "barDurations": [
+        [
+          3,
+          1,
+          2,
+          6
+        ],
+        [
+          3,
+          1,
+          2,
+          6
+        ]
+      ]
+    },
+    {
+      "number": 2,
+      "degrees": [
+        "2′",
+        "2′",
+        "7",
+        "1′",
+        "1′",
+        "5"
+      ],
+      "barDurations": [
+        [
+          4,
+          2,
+          6
+        ],
+        [
+          4,
+          2,
+          6
+        ]
+      ]
+    },
+    {
+      "number": 3,
+      "degrees": [
+        "6",
+        "6",
+        "1′",
+        "7",
+        "6",
+        "5",
+        "6",
+        "5",
+        "3"
+      ],
+      "barDurations": [
+        [
+          4,
+          2,
+          3,
+          1,
+          2
+        ],
+        [
+          3,
+          1,
+          2,
+          6
+        ]
+      ]
+    },
+    {
+      "number": 4,
+      "degrees": [
+        "6",
+        "6",
+        "1′",
+        "7",
+        "6",
+        "5",
+        "6",
+        "5",
+        "3"
+      ],
+      "barDurations": [
+        [
+          4,
+          2,
+          3,
+          1,
+          2
+        ],
+        [
+          3,
+          1,
+          2,
+          6
+        ]
+      ]
+    },
+    {
+      "number": 5,
+      "degrees": [
+        "2′",
+        "2′",
+        "4′",
+        "2′",
+        "7",
+        "1′",
+        "3′"
+      ],
+      "barDurations": [
+        [
+          4,
+          2,
+          3,
+          1,
+          2
+        ],
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    {
+      "number": 6,
+      "degrees": [
+        "1′",
+        "5",
+        "3",
+        "5",
+        "4",
+        "2",
+        "1"
+      ],
+      "barDurations": [
+        [
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        [
+          12
+        ]
+      ]
+    }
+  ]
+}

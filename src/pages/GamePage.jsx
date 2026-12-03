@@ -1,7 +1,7 @@
 // GAME / DIAGNOSTIC LAYER — /game
 import { useState, useCallback, useRef, useEffect } from 'react'
 import useIsMobile from '../hooks/useIsMobile.js'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { updateWYLFromBehavior } from "../services/wylEvolution.js"
 import { getState, setState } from '../lesson_engine/concept_state_store.js'
 
@@ -338,6 +338,12 @@ function Confetti() {
 
 // COMPONENT 
 export default function GamePage() {
+ const { search, hash } = useLocation()
+ if (search === '?mode=academic' && !hash) return <Navigate to="/academic-practice#pitch" replace />
+ return <FindTheNoteGame />
+}
+
+function FindTheNoteGame() {
  const mob = useIsMobile()
  const navigate = useNavigate()
  const [searchParams] = useSearchParams()
@@ -1062,7 +1068,13 @@ export default function GamePage() {
 
  {/* Mode toggle */}
  <div className="gp-mode-row">
- <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} onClick={()=>setMode('academic')}> Academic</button>
+ <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} onClick={() => {
+   if (isHomeworkSession) {
+     window.open('/academic-practice#pitch', '_blank', 'noopener,noreferrer')
+   } else {
+     window.location.assign('/academic-practice#pitch')
+   }
+ }}> Academic{isHomeworkSession ? ' warm-up' : ''}</button>
  <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={()=>!isHomeworkSession&&setMode('game')} disabled={isHomeworkSession}>® Game</button>
  </div>
  {isHomeworkSession && (

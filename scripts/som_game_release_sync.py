@@ -58,6 +58,9 @@ def catalog():
         if "asset" in game:
             contents = (ROOT / "public" / game["asset"].lstrip("/")).read_bytes()
             require(sha(contents) == game["sha256"], "Wrong source game asset for " + game["title"])
+    for path, digest in register.get("supportAssets", {}).items():
+        require(path.startswith("/games/") and ".." not in path, "Invalid game support asset")
+        require(sha((ROOT / "public" / path.lstrip("/")).read_bytes()) == digest, "Wrong source file: " + path)
     return register
 
 
@@ -69,12 +72,16 @@ def revision():
 
 
 def stamp():
-    games = catalog()["games"]
+    register = catalog()
+    games = register["games"]
     dist = ROOT / "dist"
     index = (dist / "index.html").read_text()
     bundle = re.search(r'<script\b[^>]*\bsrc="(/assets/[^"]+\.js)"', index)
     require(bundle, "Built entry bundle missing")
     files = {bundle.group(1), "/" + REGISTER.as_posix()}
+    for path, digest in register.get("supportAssets", {}).items():
+        require(sha((dist / path.lstrip("/")).read_bytes()) == digest, "Wrong built support asset: " + path)
+        files.add(path)
     for game in games:
         if game.get("asset"):
             path = game["asset"]
@@ -103,6 +110,11 @@ def verify_live():
     require(len(bundle_paths) == 1, "Missing or ambiguous entry bundle")
     bundle = bundle_paths[0]
     allowed = {bundle, "/" + REGISTER.as_posix()}
+    for path, digest in register.get("supportAssets", {}).items():
+        require(assets.get(path) == digest, "Wrong published support asset: " + path)
+        allowed.add(path)
+    for alias, target in register.get("bookmarks", {}).items():
+        require(sha(read(alias)) == assets.get(target), "Old game bookmark is out of date: " + alias)
     for game in register["games"]:
         if game.get("route"):
             shell = read(game["route"]).decode()

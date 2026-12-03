@@ -1,4 +1,4 @@
-export const rhythmPlayerUrl = '/games/rhythm-racer/progressive-notation-v0.9.html'
+export const rhythmPlayerUrl = '/games/rhythm-racer/progressive-notation-v0.9.1.html'
 
 // The standalone player has no authenticated assignment or evidence contract.
 export function canOpenRhythmGame(search, hash = '') {

@@ -6,8 +6,8 @@ import { canOpenRhythmGame, rhythmPlayerUrl } from '../src/game/rhythmRacer/curr
 
 import { rhythmHomeworkCards, rhythmHomeworkCardForRoute } from '../src/game/rhythmRacer/homeworkCards.js'
 
-test('the public game is the original Progressive Notation v0.9 export', () => {
-  const source = readFileSync(new URL('../public' + rhythmPlayerUrl, import.meta.url))
+test('the archived Progressive Notation v0.9 remains available byte-for-byte', () => {
+  const source = readFileSync(new URL('../public/games/rhythm-racer/archive/progressive-notation-v0.9.html', import.meta.url))
   assert.equal(source.length, 325044)
   assert.equal(createHash('sha256').update(source).digest('hex'),
     '84067a64d6b53879d85f66e457c2e64f7dd36ebb99cde5ec77d1636760c36f28')
@@ -39,4 +39,13 @@ test('only a complete known Homework card route restores its published practice 
     assert.equal(rhythmHomeworkCardForRoute(card.route + '&extra=1'), undefined)
   }
   assert.equal(rhythmHomeworkCardForRoute('/rhythm-racer?assignment_id=gate4_rhythm'), undefined)
+})
+
+test('the school edition and legacy bookmark open guided practice and retain the original Game', () => {
+  const source = readFileSync(new URL('../public' + rhythmPlayerUrl, import.meta.url))
+  assert.equal(createHash('sha256').update(source).digest('hex'), '4e29ee4a319bd73a077edda05289ddf1481339cf1610163b16cd039b3b96d1c2')
+  assert.ok(source.toString().includes("window.location.assign('/games/academic/silent-night.html#rhythm')"))
+  assert.ok(source.toString().includes("window.parent.postMessage({type: 'som:open-academic', lane: 'rhythm'}"))
+  const redirects = readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8')
+  assert.ok(redirects.startsWith('/games/rhythm-racer/progressive-notation-v0.9.html  ' + rhythmPlayerUrl + '  302!'))
 })
