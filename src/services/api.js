@@ -87,6 +87,12 @@ export const api = {
   getStudents: () => request('/students'),
   getStudentByEmail: (email) => request(`/student?email=${encodeURIComponent(email)}`),
 
+  // Admin-only, read-only enrollment view. The backend checks the current
+  // Users record and the two-admin allowlist on every request.
+  getAdminPreviewEnrollments: () => request('/admin/student-preview/enrollments'),
+  getAdminPreviewEnrollment: (studentInstrumentId) =>
+    request(`/admin/student-preview/enrollments/${encodeURIComponent(studentInstrumentId)}`),
+
   // ─── Practice ───────────────────────────────────────────────
   getPracticeLogs: (studentId) =>
     request(`/practice-logs?student_id=${encodeURIComponent(studentId)}`),

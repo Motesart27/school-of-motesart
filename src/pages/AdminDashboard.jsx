@@ -30,7 +30,7 @@ function TopNav() {
  const tabs = [
  { label: 'Overview', dotColor: '#f97316', dotShadow: true, active: true, route: '/admin' },
  { label: 'TAMi', isTami: true, dotColor: '#a855f7', route: '/tami' },
- { label: 'Students', dotColor: '#14b8a6', route: '/student' },
+ { label: 'Students', dotColor: '#14b8a6', route: '/admin/student-preview' },
  { label: 'Teachers', dotColor: '#f97316', route: '/teacher' },
  { label: 'Ambassadors', dotColor: '#3b82f6', route: '/ambassador' },
  { label: 'Parents', dotColor: '#a855f7', route: '/parent' },
