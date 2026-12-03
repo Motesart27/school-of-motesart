@@ -1,0 +1,30 @@
+.rr-current {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: #0e0b26;
+  color: #f5f4ff;
+}
+.rr-current nav {
+  padding: 2px max(16px, env(safe-area-inset-right)) 2px max(16px, env(safe-area-inset-left));
+}
+.rr-current a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #b1efff;
+  text-decoration: underline;
+}
+.rr-current a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.rr-current iframe { width: 100%; flex: 1; min-height: 0; border: 0; }
+.rr-current-hold {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 100dvh;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  padding: clamp(1rem, 7vw, 7rem);
+}
+.rr-current-hold h1, .rr-current-hold p { margin: 0; max-width: 45ch; }

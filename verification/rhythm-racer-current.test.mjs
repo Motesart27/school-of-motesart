@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { canOpenRhythmGame, rhythmPlayerUrl } from '../src/game/rhythmRacer/currentRelease.js'
+
+test('the public game is the original Progressive Notation v0.9 export', () => {
+  const source = readFileSync(new URL('../public' + rhythmPlayerUrl, import.meta.url))
+  assert.equal(source.length, 325044)
+  assert.equal(createHash('sha256').update(source).digest('hex'),
+    '84067a64d6b53879d85f66e457c2e64f7dd36ebb99cde5ec77d1636760c36f28')
+})
+
+test('plain Game launches are admitted', () => {
+  for (const search of ['', '?mode=game']) assert.equal(canOpenRhythmGame(search), true)
+})
+
+test('homework, Academic mode and ambiguous requests never enter standalone Game play', () => {
+  for (const search of ['?assignment_id=1', '?concept=beat', '?mode=academic', '?level=1',
+    '?mode=game&assignment_id=1', '?assignment_id=', '?mode=game&mode=academic', '?lesson=x']) {
+    assert.equal(canOpenRhythmGame(search), false, search)
+  }
+  assert.equal(canOpenRhythmGame('', '#assignment_id=1'), false)
+})

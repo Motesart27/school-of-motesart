@@ -58,20 +58,14 @@ export default function GamesDashboard() {
     if (video) { video.pause(); video.currentTime = 0 }
   }, [])
 
-  /* ── Card Data ──
-     To add videos: place 5s .mp4 clips in public/videos/
-     e.g. public/SOM Game vids 2/Rhythm Racer Game.mp4
-     Then set the video field below to '/SOM Game vids 2/Rhythm Racer Game.mp4'
-  */
   const gameModeCards = [
     {
       id: 'rhythm-racer',
       title: 'Rhythm Racer',
       titleColor: '#eab308',
-      desc: 'A Formula 1 race through beats. Tap rhythms at blazing speed to cross the finish line first.',
+      desc: 'Listen, tap, and read the beat across 18 progressive notation patterns.',
       badge: 'Game', badgeClass: 'gd-badge-game',
-      poster: '/SOM Game vids 2/Backup Pics for Games/Rhythnm Racer Logo.PNG',
-      video: '/SOM Game vids 2/Rhythm Racer Game.mp4'
+      poster: '/games/rhythm-racer/progressive-notation-v0.9.webp'
     },
     {
       id: 'vocal-run',
