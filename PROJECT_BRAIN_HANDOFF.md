@@ -106,8 +106,8 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 5. Visual approval before any code
 6. One feature per session
 
-## SESSION — December 2, 2026: Registration boundary repair (BRANCH ONLY — PROTECTED FILE)
-Branch `fix/som-registration-boundary-20261202`, from `main` at `e686198`. **Draft. Not merged, not deployed.** Source: Kimi's ROUTE_TO_CLAUDE handoff for MYA update #44 (SOM Phase 1A), forwarded by Denarius with the instruction to complete it. MYA update #44 and its 26-check ledger were **not available** to this session; the work covers the five defects the handoff describes.
+## SESSION — December 2–3, 2026: Registration boundary repair (BRANCH ONLY — PROTECTED FILE)
+Branch `fix/som-registration-boundary-20261202`, from `main` at `e686198`, open as **draft PR #8**. **Not merged. Production not deployed** (Netlify production is still `e686198`, published Dec 1). Netlify built its usual preview for the PR; it talks to the production backend, so do not register a real student through it. Source: Kimi's ROUTE_TO_CLAUDE handoff for MYA update #44 (SOM Phase 1A), forwarded by Denarius with the instruction to complete it. MYA update #44 and its 26-check ledger were **not available** to this session; the work covers the five defects the handoff describes.
 
 **Approval still needed before merge:** this edits the protected `src/pages/Registration.jsx` and changes what registration looks like and when the account is created. No mockup was approved first; before/after screenshots from the isolated run are the preview. Founder approval of the edit and the screens is required. Codex review and MYA acceptance are pending.
 
@@ -122,12 +122,18 @@ Branch `fix/som-registration-boundary-20261202`, from `main` at `e686198`. **Dra
 ### Evidence (`qa/registration_boundary/`)
 - Isolated environment: the compiled bundle in real Chromium, the real backend code (`main` `ca36aeb`) in-process, in-memory stand-in for Airtable, synthetic accounts. Nothing reaches production or Airtable.
 - `probe_defects.py`: all five defects observed on `main`, none on the branch, desktop and phone (`evidence/probe-*.json`).
-- `test_registration_boundary.py`: 87 checks. Branch: 87 passed in each of 4 runs. `main`: 9 passed, 78 failed in the recorded run.
+- `test_registration_boundary.py`: 87 checks. Branch: 87 passed in each of 5 runs. `main`: 8 passed in both recorded runs (9, then 8; one check varies by timing).
+- Re-verified Dec 3 from a clean clone of GitHub: PR head `d67b955` (same `src/` tree as `230bbc4`) builds and passes 87 of 87; the defect probe on that build matches the recorded one.
 - `npm run build`: PASS on the branch.
 - **Not verified:** production, the live Airtable base, a real phone, a screen reader's speech.
 
 ### Known, not changed here
 - The backend stores none of the role, music, assessment or avatar answers, and creates every account as a student whatever role is picked (`evidence/backend-truth-main-ca36aeb.json`).
 - The Way You Learn step still scores and shows a learning-style label ("Visual learner"); the September ruling retired that. The retirement commits are not on origin.
-- Merges with open PRs #2, #3 and #5 conflict in `Registration.jsx` only (checked with `git merge-tree`). When PR #3 lands, its emailed-code step belongs on step 1, where the account is now created.
+- Merges with open PRs #2, #3 and #5 conflict in `Registration.jsx`; #3 and #5 also conflict in this handoff file, where each appends a session section (checked with `git merge-tree`, Dec 3). When PR #3 lands, its emailed-code step belongs on step 1, where the account is now created.
 - If a student's `Student Instruments` name has no matching `Students` row, their Way You Learn save cannot succeed, and with this change they are held on Confirm. Check the links before release.
+
+### Returned Dec 3 (nothing below is accepted yet)
+- Return for MYA and Codex: project doc `claude/SOM_PHASE1A_UPDATE44_CLAUDE_RETURN_2026-12-03.md`, with an evidence zip handed to the founder.
+- Workload view (claude.ai artifact, private to the founder): "SOM Phase 1A Workload". It shows 5 defective and 21 evidence-pending checks as relayed, 0 reviewed by Codex, 0 accepted by MYA.
+- Still open: the 26-check ledger was never supplied, so the other 21 checks are untouched; no ADHDrun start, branch or test environment was named by MYA; no real phone; founder approval, Codex review and MYA acceptance are all pending.
