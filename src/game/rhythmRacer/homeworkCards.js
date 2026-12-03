@@ -8,7 +8,15 @@ export const rhythmHomeworkCards = [
     desc:'Tap every beat in the measure and keep the pulse even from count-in through the final stage.' },
 ]
 
+function homeworkQuery(path) {
+  const match = /^\/(?:review\/)?rhythm-racer\?([^#]*)$/.exec(path)
+  if (!match) return null
+  const query = new URLSearchParams(match[1])
+  query.sort()
+  return query.toString()
+}
+
 export function rhythmHomeworkCardForRoute(path) {
-  const canonical = path.replace(/^\/review\/rhythm-racer(?=\?|$)/, '/rhythm-racer')
-  return rhythmHomeworkCards.find(card => card.route === canonical)
+  const query = homeworkQuery(path)
+  return rhythmHomeworkCards.find(card => homeworkQuery(card.route) === query)
 }

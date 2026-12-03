@@ -28,7 +28,14 @@ test('homework, Academic mode and ambiguous requests never enter standalone Game
 test('only a complete known Homework card route restores its published practice cue', () => {
   for (const card of rhythmHomeworkCards) {
     assert.equal(rhythmHomeworkCardForRoute(card.route), card)
-    assert.equal(rhythmHomeworkCardForRoute("/review" + card.route), card)
+    assert.equal(rhythmHomeworkCardForRoute('/review' + card.route), card)
+    const params = new URL(card.route, 'https://example.test').searchParams
+    const reordered = new URLSearchParams([
+      ['assignment_id', card.id], ['concept', card.concept], ['level', params.get('level')],
+    ])
+    assert.equal(rhythmHomeworkCardForRoute('/review/rhythm-racer?' + reordered), card)
+    assert.equal(rhythmHomeworkCardForRoute(card.route + '&assignment_id=' + card.id), undefined)
+    assert.equal(rhythmHomeworkCardForRoute(card.route + '#homework'), undefined)
     assert.equal(rhythmHomeworkCardForRoute(card.route + '&extra=1'), undefined)
   }
   assert.equal(rhythmHomeworkCardForRoute('/rhythm-racer?assignment_id=gate4_rhythm'), undefined)
