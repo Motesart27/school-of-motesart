@@ -137,3 +137,11 @@ Branch `fix/som-registration-boundary-20261202`, from `main` at `e686198`, open 
 - Return for MYA and Codex: project doc `claude/SOM_PHASE1A_UPDATE44_CLAUDE_RETURN_2026-12-03.md`, with an evidence zip handed to the founder.
 - Workload view (claude.ai artifact, private to the founder): "SOM Phase 1A Workload". It shows 5 defective and 21 evidence-pending checks as relayed, 0 reviewed by Codex, 0 accepted by MYA.
 - Still open: the 26-check ledger was never supplied, so the other 21 checks are untouched; no ADHDrun start, branch or test environment was named by MYA; no real phone; founder approval, Codex review and MYA acceptance are all pending.
+
+### Dec 3, second pass: PR #8 against EA01–EA26 (read-only; no application code changed, no test run)
+- MYA's Dec 3 dispatch supplied the Phase 1A package with EA01–EA26. The line above saying the ledger was never supplied is superseded.
+- One result per requirement: 4 met on this draft and tested in isolation (EA01, EA03, EA10, EA21); 6 partly met (EA02, EA05, EA06, EA07, EA12, EA22); 4 not met or not built (EA04, EA08, EA09, EA11); 8 depend on other draft PRs (EA13–EA20); 4 not done (EA23–EA26). Accepted by MYA: 0. Independently re-run: 0.
+- Nine corrections specified, none built: one password rule; avatar titles only; Way You Learn completeness and wording; the role step; storing onboarding answers; saved progress and resume; the emailed code on step 1; fit with PRs #2, #3 and #5; a new student's home content.
+- Read from code, not run: against backend PR #39's emailed-code registration this branch's step 1 cannot finish; PR #5 does not contain PR #3's latest commit.
+- Files: project doc `claude/SOM_PHASE1A_EA01-EA26_RECONCILIATION_2026-12-03.md`; results as CSV and JSON; nine screen proposals for Jean (a claude.ai design canvas and a PDF); the workload view updated. This handoff file is the only file changed on the branch in this pass.
+- Next: MYA names the scope and the isolated test environment; Jean decides the screens; then the backend PRs, #2 and #3 land, this branch is rebased with the corrections, and every check is run again there. Still a draft. No merge, no deploy.
