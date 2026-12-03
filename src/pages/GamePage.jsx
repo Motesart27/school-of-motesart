@@ -1,9 +1,11 @@
 // GAME / DIAGNOSTIC LAYER — /game
 import { useState, useCallback, useRef, useEffect } from 'react'
+import { isIndependentNotePractice } from '../game/findTheNote/academicAccess.js'
 import useIsMobile from '../hooks/useIsMobile.js'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { updateWYLFromBehavior } from "../services/wylEvolution.js"
 import { getState, setState } from '../lesson_engine/concept_state_store.js'
+
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'https://deployable-python-codebase-som-production.up.railway.app'
 
@@ -124,6 +126,8 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
  {whiteKeys.map((k,i) => (
  <div
  key={i}
+ role="button" tabIndex={0} aria-label={'Piano key '+k.name+(4+Math.floor(k.idx/7))}
+ onKeyDown={event => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); onKeyPress(k.idx, i, k.scaleNote) } }}
  onClick={() => onKeyPress(k.idx, i, k.scaleNote)}
  style={{
  flex:1,
@@ -338,6 +342,19 @@ function Confetti() {
 
 // COMPONENT 
 export default function GamePage() {
+ const { search, hash } = useLocation()
+ if (!isIndependentNotePractice(search, hash)) {
+   return <main className="rr-current rr-current-hold">
+     <h1>Find the Note homework</h1>
+     <p>Open your assignment in Homework to confirm the exercise and key. This practice screen cannot verify the assigned settings or save this attempt for your teacher.</p>
+     <Link to="/homework">Back to Homework</Link>
+     <Link to="/game?mode=academic" target="_blank" rel="noopener noreferrer">Open separate ear training</Link>
+   </main>
+ }
+ return <FindTheNoteGame />
+}
+
+function FindTheNoteGame() {
  const mob = useIsMobile()
  const navigate = useNavigate()
  const [searchParams] = useSearchParams()
@@ -371,6 +388,30 @@ export default function GamePage() {
  const [findReplays, setFindReplays] = useState(2)
  const [mystery, setMystery] = useState([])
  const [mode, setMode] = useState(urlMode === 'academic' ? 'academic' : 'game')
+ const [academicTurn, setAcademicTurn] = useState('ready')
+ const [academicFeedback, setAcademicFeedback] = useState([])
+ const [academicMystery, setAcademicMystery] = useState(() => generateMystery(1, []))
+ const [academicVoice, setAcademicVoice] = useState(true)
+ const cueRef = useRef(null)
+ const mounted = useRef(true)
+ useEffect(() => {
+   mounted.current = true
+   return () => {
+     mounted.current = false
+     if (cueRef.current) { cueRef.current.onended = null; cueRef.current.pause() }
+   }
+ }, [])
+ const cue = (name, done) => {
+   if (cueRef.current) { cueRef.current.onended = null; cueRef.current.onerror = null; cueRef.current.pause() }
+   if (!academicVoice || !mounted.current) { done?.(); return }
+   const clip = new Audio('/games/academic/cues/'+name+'.mp3'); cueRef.current = clip
+   let completed = false
+   const finish = () => {
+     if (completed || !mounted.current || cueRef.current !== clip) return
+     completed = true; done?.()
+   }
+   clip.onended = finish; clip.onerror = finish; clip.play().catch(finish)
+ }
  const [assignmentId] = useState(urlAssignmentId || null)
  const [labelMode, setLabelMode] = useState('abc')
  const [isPlaying, setIsPlaying] = useState(false)
@@ -412,7 +453,7 @@ export default function GamePage() {
 
  // Log session + leaderboard
  const logSession = useCallback(async () => {
- if (sessionLogged) return
+ if (sessionLogged || mode === 'academic') return
  const s = sessionRef.current
  const user = JSON.parse(localStorage.getItem('som_user') || '{}')
  const durationSeconds = Math.round((Date.now() - s.startTime) / 1000)
@@ -488,6 +529,7 @@ export default function GamePage() {
  setLitNote(null)
  let i = 0
  const step = () => {
+ if (!mounted.current) return
  if (i >= noteIndices.length) {
  setLitNote(null)
  playingRef.current = false
@@ -511,6 +553,7 @@ export default function GamePage() {
  setIsPlaying(true)
  let i = 0
  const step = () => {
+ if (!mounted.current) return
  if (i >= noteIndices.length) {
  playingRef.current = false
  setIsPlaying(false)
@@ -527,6 +570,14 @@ export default function GamePage() {
  }, [])
 
  const playScale = () => {
+ if (mode === 'academic') {
+   if (playingRef.current) return
+   setAnswers([])
+   setAcademicFeedback([])
+   setAcademicTurn('scale')
+   playSequence([0,1,2,3,4,5,6,7], () => setAcademicTurn('ready'))
+   return
+ }
  if (scaleReplays <= 0 || isPlaying) return
  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
  setScaleReplays(r => r - 1)
@@ -543,6 +594,14 @@ export default function GamePage() {
  }
 
  const findNote = () => {
+ if (mode === 'academic') {
+   if (playingRef.current || academicTurn === 'listening' || !academicMystery.length) return
+   setAnswers([])
+   setAcademicFeedback([])
+   setAcademicTurn('listening')
+   cue('listen', () => playSequenceHidden(academicMystery, () => { setAcademicTurn('playing'); cue('turn') }))
+   return
+ }
  if (findReplays <= 0 || !mystery.length || isPlaying) return
  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
  setFindReplays(r => r - 1)
@@ -585,6 +644,7 @@ export default function GamePage() {
  if (isPlaying) return
  if (isEvaluating) return
  if (isHomeworkSession && (singItPhase || nameItPhase)) return
+ if (mode === 'academic' && academicTurn !== 'playing') return
  if (mode === 'game' && lives <= 0) return
  if (!audioCtx || audioCtx.state === 'suspended') {
  audioCtx = new (window.AudioContext || window.webkitAudioContext)()
@@ -593,8 +653,17 @@ export default function GamePage() {
  setTimeout(() => setPressed(null), 180)
  playTone(NOTE_FREQS[noteIdx], 0.4)
 
- const next = [...answers, scaleNote]
+ const next = [...answers, mode === 'academic' ? noteIdx : scaleNote]
  setAnswers(next)
+ if (mode === 'academic') {
+   if (next.length === academicMystery.length) {
+     const feedback = next.map((played, index) => ({played, expected: academicMystery[index]}))
+     setAcademicFeedback(feedback)
+     const correct = feedback.every(item => item.played === item.expected)
+     setAcademicTurn(correct ? 'correct' : 'retry'); cue(correct ? 'correct' : 'retry')
+   }
+   return
+ }
 
  if (next.length >= noteCount) {
  setIsEvaluating(true)
@@ -681,9 +750,15 @@ export default function GamePage() {
  setFindReplays(getMaxFindReplays())
  }, isHomeworkSession && allCorrect ? 4000 : 1600)
  }
- }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase])
+ }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicMystery, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase])
 
  const resetGame = () => {
+ if (mode === 'academic') {
+   if (isPlaying || academicTurn === 'listening') return
+   setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
+   setAcademicMystery(generateMystery(academicMystery.length, academicMystery))
+   return
+ }
  setLevel(1)
  setAnswers([]); setNoteStates({}); setLitNote(null)
  setScaleReplays(getMaxScaleReplays(1)); setFindReplays(getMaxFindReplays())
@@ -874,19 +949,41 @@ export default function GamePage() {
  <button className="gp-info" onClick={()=>setShowHtp(true)}>i</button>
  </div>
  <div style={{fontSize:13,color:'#64748b',marginTop:4}}>
- Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}
+ {mode === 'academic' ? 'C major · independent ear training' : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
  </div>
  </div>
 
+ {mode === 'academic' && (
+  <section aria-label="Academic ear training" style={{width:'100%',maxWidth:440,textAlign:'center',padding:'8px 12px'}}>
+   <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn === 'listening'} onChange={e => {
+     setAcademicMystery(generateMystery(Number(e.target.value), [])); setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
+   }}>{[1,2,4].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+   <label style={{display:'block'}}><input type="checkbox" checked={academicVoice} onChange={e => setAcademicVoice(e.target.checked)} /> Spoken cues</label>
+   <div role="status" aria-live="polite">
+    <strong>{{ready:'Listen first',listening:'Listen to the note model',scale:'Listen to the scale',playing:'Your turn · play the notes',correct:'Correct · right notes',retry:'Try again'}[academicTurn]}</strong>
+    <p>{academicTurn === 'ready' ? 'Choose Hear the model, then copy the notes on the keys.' :
+        academicTurn === 'retry' ? 'Hear the same notes again, then try the pattern.' :
+        academicTurn === 'correct' ? 'You matched the notes in order.' :
+        academicTurn === 'playing' ? 'Play each note in the order you heard it.' : 'Wait until Your turn appears.'}</p>
+   </div>
+   {academicFeedback.length > 0 && <ol style={{textAlign:'left'}}>
+     {academicFeedback.map(({played,expected},i) => <li key={i}>{played === expected ? 'Right' : 'Try again'} · note {i+1}: expected {NOTE_NAMES[expected]}{4+Math.floor(expected/7)}, played {NOTE_NAMES[played]}{4+Math.floor(played/7)}.</li>)}
+   </ol>}
+   {academicTurn === 'correct' && <button type="button" onClick={() => {
+     setAcademicMystery(generateMystery(academicMystery.length,academicMystery)); setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
+   }}>Next note model</button>}
+   <a href="/academic-practice#pitch" style={{display:'block',color:'#aee9ff',marginTop:8}}>Practice Silent Night in C · guided lesson</a>
+  </section>
+ )}
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
- onClick={playScale} disabled={isPlaying || scaleReplays<=0}>
- ▶ Play Scale {!isHomeworkSession && <span>({scaleReplays})</span>}
+ onClick={playScale} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && scaleReplays<=0)}>
+ ▶ Play Scale {mode === 'game' && !isHomeworkSession && <span>({scaleReplays})</span>}
  </button>
  <button className={`gp-abtn gp-abtn-find ${findReplays<=0?'depleted':''}`}
- onClick={findNote} disabled={isPlaying || findReplays<=0}>
- ♪ Find Note {!isHomeworkSession && <span>({findReplays})</span>}
+ onClick={findNote} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && findReplays<=0)}>
+ ♪ {mode === 'academic' ? 'Hear the model' : 'Find Note'} {mode === 'game' && !isHomeworkSession && <span>({findReplays})</span>}
  </button>
  </div>
 
@@ -1062,8 +1159,11 @@ export default function GamePage() {
 
  {/* Mode toggle */}
  <div className="gp-mode-row">
- <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} onClick={()=>setMode('academic')}> Academic</button>
- <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={()=>!isHomeworkSession&&setMode('game')} disabled={isHomeworkSession}>® Game</button>
+ <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} disabled={isPlaying || isEvaluating} onClick={() => {
+   if (mode !== 'academic') { setAnswers([]); setAcademicTurn('ready'); setAcademicFeedback([]) }
+   setMode('academic')
+ }}> Academic</button>
+ <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
  </div>
  {isHomeworkSession && (
  <div style={{fontSize:11,color:'rgba(255,255,255,.4)',textAlign:'center',marginTop:4}}>
@@ -1119,7 +1219,7 @@ export default function GamePage() {
  <div className="gp-footer">
  <button className="gp-fbtn gp-fbtn-dash" onClick={()=>navigate('/')}> Dashboard</button>
  <button className="gp-fbtn gp-fbtn-gray" onClick={resetGame}>Reset</button>
- <button className="gp-fbtn gp-fbtn-gray" onClick={()=>{logSession();setShowGameOver(true)}}>End Game</button>
+ <button className="gp-fbtn gp-fbtn-gray" onClick={()=>{if (mode === 'academic') { navigate('/games'); return } logSession();setShowGameOver(true)}}>{mode === 'academic' ? 'End practice' : 'End Game'}</button>
  </div>
 
  {/* HOW TO PLAY MODAL */}

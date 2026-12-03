@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Check game inventory, routes, mode guard and canonical asset
         run: |
+          node src/game/silentNightAcademic/build.mjs --check
+          node --test src/game/silentNightAcademic/assessment.test.mjs
           python3 scripts/som_game_release_sync.py validate
           node --test verification/rhythm-racer-current.test.mjs verification/rhythm-racer-alias.test.mjs
       - name: Decide whether this games review is due

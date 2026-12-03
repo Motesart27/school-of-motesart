@@ -9,6 +9,7 @@ import ParentDashboard from './pages/ParentDashboard.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import AmbassadorDashboard from './pages/AmbassadorDashboard.jsx'
 import GamePage from './pages/GamePage.jsx'
+import GuidedAcademic from './pages/GuidedAcademic.jsx'
 import GamesDashboard from './pages/GamesDashboard.jsx'
 import HomeworkDashboard from './pages/HomeworkDashboard.jsx'
 import Leaderboard from './pages/Leaderboard.jsx'
@@ -100,6 +101,7 @@ export default function App() {
       <Route path="/parent" element={<ParentRoute><ParentDashboard /></ParentRoute>} />
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/ambassador" element={<AmbassadorRoute><AmbassadorDashboard /></AmbassadorRoute>} />
+      <Route path="/academic-practice" element={<ProtectedRoute><GuidedAcademic /></ProtectedRoute>} />
       <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
       <Route path="/games" element={<ProtectedRoute><GamesDashboard /></ProtectedRoute>} />
       <Route path="/homework" element={<ProtectedRoute><HomeworkDashboard /></ProtectedRoute>} />
