@@ -70,7 +70,9 @@ export default function AdminStudentPreview() {
       .catch(err => {
         if (active) setError(err.status === 403
           ? 'Your current account does not have permission to preview student records.'
-          : 'Student enrollments could not be loaded. Please try again later.')
+          : err.status === 503
+            ? 'Student preview is not configured for the two designated administrators yet.'
+            : 'Student enrollments could not be loaded. Please try again later.')
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -87,7 +89,9 @@ export default function AdminStudentPreview() {
       .catch(err => {
         if (active) setError(err.status === 403
           ? 'Your current account does not have permission to preview this student.'
-          : 'This enrollment could not be loaded.')
+          : err.status === 503
+            ? 'Student preview is not configured or its data source is unavailable.'
+            : 'This enrollment could not be loaded.')
       })
       .finally(() => { if (active) setDetailLoading(false) })
     return () => { active = false }
@@ -128,7 +132,7 @@ export default function AdminStudentPreview() {
                     </li>
                   ))}
                 </ul>
-              ) : <p>{enrollments.length ? 'No enrollment matches that search.' : 'No eligible enrollments were returned.'}</p>}
+              ) : <p>{enrollments.length ? 'No enrollment matches that search.' : 'No enrollments were returned.'}</p>}
             </section>
             {detailLoading ? <p role="status">Loading selected enrollment…</p> : detail ? <Detail record={detail} /> : (
               <section style={panel}><p>Select an enrollment to see its linked homework.</p></section>
