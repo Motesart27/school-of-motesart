@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api.js'
+import EnrollmentSummary from '../components/EnrollmentSummary.jsx'
 
 const page = {
   minHeight: '100vh', padding: '24px', background: '#0f1023', color: '#f7f7fb',
@@ -16,36 +17,6 @@ const button = {
 
 function show(value) {
   return value === null || value === undefined || value === '' ? 'Not recorded' : String(value)
-}
-
-function Detail({ record }) {
-  const assignments = Array.isArray(record.assignments) ? record.assignments : []
-
-  return (
-    <section style={panel} aria-label="Selected student enrollment">
-      <h2 style={{ marginTop: 0 }}>{show(record.student_name)} · {show(record.instrument)}</h2>
-      <p style={{ color: '#b8b9d0' }}>Enrollment: {show(record.status)} · Level: {show(record.level)}</p>
-      <h3>Homework visible for this enrollment</h3>
-      {assignments.length ? (
-        <ul style={{ paddingLeft: 22 }}>
-          {assignments.map(assignment => (
-            <li key={assignment.id} style={{ marginBottom: 12 }}>
-              <strong>{show(assignment.title)}</strong>
-              <div style={{ color: '#b8b9d0' }}>
-                Status: {show(assignment.status)} · Due: {show(assignment.due_date)}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : <p>No linked homework returned for this enrollment.</p>}
-      <h3>Practice and games</h3>
-      <p style={{ color: '#b8b9d0' }}>
-        Practice: {record.practice_status === 'unavailable' ? 'Not verified in this preview' : show(record.practice_status)}
-        <br />
-        Games: {record.game_status === 'unavailable' ? 'Not verified in this preview' : show(record.game_status)}
-      </p>
-    </section>
-  )
 }
 
 export default function AdminStudentPreview() {
@@ -107,8 +78,8 @@ export default function AdminStudentPreview() {
           start a game, submit homework, or change a practice record.
         </p>
         <p style={{ padding: 12, borderRadius: 8, background: '#34301d', color: '#f5da89' }}>
-          The current student Home screen contains sample metrics. This view shows only the
-          selected enrollment's returned homework; practice and game saving require separate verification.
+          This preview shares its enrollment summary with the proposed student and parent Home screens.
+          Practice and game saving require separate verification.
         </p>
         {error && <p role="alert" style={{ color: '#ffb6b6' }}>{error}</p>}
         {loading ? <p role="status">Loading enrollments…</p> : (
@@ -134,7 +105,7 @@ export default function AdminStudentPreview() {
                 </ul>
               ) : <p>{enrollments.length ? 'No enrollment matches that search.' : 'No enrollments were returned.'}</p>}
             </section>
-            {detailLoading ? <p role="status">Loading selected enrollment…</p> : detail ? <Detail record={detail} /> : (
+            {detailLoading ? <p role="status">Loading selected enrollment…</p> : detail ? <EnrollmentSummary record={detail} /> : (
               <section style={panel}><p>Select an enrollment to see its linked homework.</p></section>
             )}
           </div>

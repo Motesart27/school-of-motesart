@@ -2,16 +2,14 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext.jsx'
 import Login from './pages/Login.jsx'
 import Registration from './pages/Registration.jsx'
-import StudentDashboard from './pages/StudentDashboard.jsx'
+import StudentEnrollmentHome from './pages/StudentEnrollmentHome.jsx'
 import TeacherDashboard from './pages/TeacherDashboard.jsx'
 import TeacherTamiDashboard from './pages/TeacherTamiDashboard.jsx'
-import ParentDashboard from './pages/ParentDashboard.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import AdminStudentPreview from './pages/AdminStudentPreview.jsx'
 import AmbassadorDashboard from './pages/AmbassadorDashboard.jsx'
 import GamePage from './pages/GamePage.jsx'
 import GamesDashboard from './pages/GamesDashboard.jsx'
-import HomeworkDashboard from './pages/HomeworkDashboard.jsx'
 import Leaderboard from './pages/Leaderboard.jsx'
 import PracticeTracking from './pages/PracticeTracking.jsx'
 import PracticeLogPage from './pages/PracticeLogPage.jsx'
@@ -44,6 +42,17 @@ function ProtectedRoute({ children }) {
   return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
 }
 
+function LearnerRoute({ children, allowParent = false }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/" replace />
+  const role = (user.role || '').toLowerCase()
+  if (role === 'parent' && !allowParent) return <Navigate to="/parent" replace />
+  if (role !== 'student' && role !== 'parent') {
+    return <Navigate to={['admin', 'teacher', 'ambassador'].includes(role) ? '/dashboard' : '/'} replace />
+  }
+  return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
+}
+
 function TeacherRoute({ children }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/" replace />
@@ -72,7 +81,7 @@ function ParentRoute({ children }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/" replace />
   const role = (user.role || '').toLowerCase()
-  if (role !== 'parent' && role !== 'admin') return <Navigate to="/student" replace />
+  if (role !== 'parent') return <Navigate to="/dashboard" replace />
   return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
 }
 
@@ -94,17 +103,17 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/dashboard" element={<DashboardRedirect />} />
-      <Route path="/student" element={<ProtectedRoute><StudentDashboard /></ProtectedRoute>} />
+      <Route path="/student" element={<LearnerRoute><StudentEnrollmentHome /></LearnerRoute>} />
       <Route path="/tami" element={<ProtectedRoute><TamiDashboard /></ProtectedRoute>} />
       <Route path="/teacher" element={<TeacherRoute><TeacherDashboard /></TeacherRoute>} />
       <Route path="/teacher-tami" element={<TeacherRoute><TeacherTamiDashboard /></TeacherRoute>} />
-      <Route path="/parent" element={<ParentRoute><ParentDashboard /></ParentRoute>} />
+      <Route path="/parent" element={<ParentRoute><StudentEnrollmentHome parent /></ParentRoute>} />
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/admin/student-preview" element={<AdminRoute><AdminStudentPreview /></AdminRoute>} />
       <Route path="/ambassador" element={<AmbassadorRoute><AmbassadorDashboard /></AmbassadorRoute>} />
       <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
       <Route path="/games" element={<ProtectedRoute><GamesDashboard /></ProtectedRoute>} />
-      <Route path="/homework" element={<ProtectedRoute><HomeworkDashboard /></ProtectedRoute>} />
+      <Route path="/homework" element={<LearnerRoute allowParent><StudentEnrollmentHome homework /></LearnerRoute>} />
       <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
       <Route path="/practice" element={<ProtectedRoute><PracticeTracking /></ProtectedRoute>} />
       <Route path="/practice-log" element={<ProtectedRoute><PracticeLogPage /></ProtectedRoute>} />
