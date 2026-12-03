@@ -100,6 +100,12 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 - The paired backend candidate uses `SOM_ADMIN_USER_IDS` containing exactly two verified Users record IDs and rechecks current Admin/Active status. Until Delta and Jean are mapped and configured, the endpoint fails closed.
 - Local `npm run build` passed (existing Vite warnings). No merge, production deploy, account changes, or live acceptance test.
 
+## 2026-12-03 — Shared student Home/Homework truth candidate (draft, not deployed)
+- Separate follow-on branch replaces demo-filled `/student`, `/parent`, and `/homework` routes with the same read-only enrollment summary component used by the admin preview. Multiple linked instruments require explicit choice; no shared-email or first-record fallback.
+- Paired backend draft provides `/student-view/enrollments[/{id}]` from verified JWT Users ID and exact Student Instruments link, with parent access only via Students.Linked Parents. Games and practice remain explicitly unverified; no assignment launch or save is claimed.
+- Live schema readback confirmed the selected piano enrollment has a `User Record ID`, a single linked `Student`, `Active` true, and linked homework. The linked Students row has exact Linked Parents Users ID. `Student Instruments` does not carry `Student Name`; backend projection must resolve the linked Students record. Homework Assignments `Name` is short heading and `Title` is full instructions; backend response must map both.
+- Build passed locally after temporary Rollup native install; tracked dependency/build files restored. No live deployment, account mutation, or student session acceptance.
+
 ## SESSION START PROTOCOL (next session)
 0. Confirm active model. Run /status to check the active model. SOM default is
    Sonnet (set in .claude/settings.json). The "Opus Plan" subscription header is
