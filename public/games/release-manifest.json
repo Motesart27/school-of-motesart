@@ -1,0 +1,12 @@
+{
+  "cadence": "daily",
+  "games": [
+    {"id":"find-the-note","title":"Find the Note","status":"released","route":"/game","component":"GamePage","source":"src/pages/GamePage.jsx","reviewCandidate":"882522c5724ec1604acb2a971f71a669eb066043","candidateStatus":"Independent curriculum and authenticated evidence acceptance pending"},
+    {"id":"rhythm-racer","title":"Rhythm Racer","status":"released","route":"/rhythm-racer","component":"RhythmRacer","source":"src/pages/RhythmRacerCurrent.jsx","gameVersion":"Progressive Notation v0.9","asset":"/games/rhythm-racer/progressive-notation-v0.9.html","sha256":"84067a64d6b53879d85f66e457c2e64f7dd36ebb99cde5ec77d1636760c36f28","academicStatus":"Assigned practice and teacher readback pending"},
+    {"id":"vocal-run","title":"Vocal Training: The Run","status":"internal-playtest","reviewVersion":"v1.4","reviewSha256":"477550d646aded90b4ce3e6943a14842d7ec960e28a89eda6ba2fd6ac2b40c2e","candidateStatus":"Microphone playtest; physical voice input and curriculum acceptance pending"},
+    {"id":"drum-off","title":"Drum Off","status":"coming-soon"},
+    {"id":"sight-note","title":"Sight the Note","status":"coming-soon"},
+    {"id":"scale-scrambler","title":"Scale Scrambler","status":"coming-soon"},
+    {"id":"jump-251","title":"251 Jump - Overload","status":"coming-soon"}
+  ]
+}

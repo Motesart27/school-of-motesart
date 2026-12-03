@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { canOpenRhythmGame, rhythmPlayerUrl } from '../src/game/rhythmRacer/currentRelease.js'
 
+import { rhythmHomeworkCards, rhythmHomeworkCardForRoute } from '../src/game/rhythmRacer/homeworkCards.js'
+
 test('the public game is the original Progressive Notation v0.9 export', () => {
   const source = readFileSync(new URL('../public' + rhythmPlayerUrl, import.meta.url))
   assert.equal(source.length, 325044)
@@ -21,4 +23,13 @@ test('homework, Academic mode and ambiguous requests never enter standalone Game
     assert.equal(canOpenRhythmGame(search), false, search)
   }
   assert.equal(canOpenRhythmGame('', '#assignment_id=1'), false)
+})
+
+test('only a complete known Homework card route restores its published practice cue', () => {
+  for (const card of rhythmHomeworkCards) {
+    assert.equal(rhythmHomeworkCardForRoute(card.route), card)
+    assert.equal(rhythmHomeworkCardForRoute("/review" + card.route), card)
+    assert.equal(rhythmHomeworkCardForRoute(card.route + '&extra=1'), undefined)
+  }
+  assert.equal(rhythmHomeworkCardForRoute('/rhythm-racer?assignment_id=gate4_rhythm'), undefined)
 })

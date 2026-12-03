@@ -122,6 +122,7 @@ export default function App() {
       <Route path="/concept-health" element={<TeacherRoute><ConceptHealth /></TeacherRoute>} />
       <Route path="/dpm-playground" element={<ProtectedRoute><DPMPlayground /></ProtectedRoute>} />
       <Route path="/rhythm-racer" element={<ProtectedRoute><RhythmRacer /></ProtectedRoute>} />
+      <Route path="/review/rhythm-racer" element={<ProtectedRoute><RhythmRacer /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
