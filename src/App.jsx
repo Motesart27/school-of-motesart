@@ -30,7 +30,7 @@ import MoveItChapter from './pages/MoveItChapter.jsx'
 import OwnItChapter from './pages/OwnItChapter.jsx'
 import PracticeChapterWrapper from './pages/PracticeChapterWrapper.jsx'
 import DPMPlayground from './pages/DPMPlayground.jsx'
-import RhythmRacer from './pages/RhythmRacerV2.jsx'
+import RhythmRacer from './pages/RhythmRacerCurrent.jsx'
 
 function TamiGate() {
   const { pathname } = useLocation()
@@ -122,6 +122,7 @@ export default function App() {
       <Route path="/concept-health" element={<TeacherRoute><ConceptHealth /></TeacherRoute>} />
       <Route path="/dpm-playground" element={<ProtectedRoute><DPMPlayground /></ProtectedRoute>} />
       <Route path="/rhythm-racer" element={<ProtectedRoute><RhythmRacer /></ProtectedRoute>} />
+      <Route path="/review/rhythm-racer" element={<ProtectedRoute><RhythmRacer /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

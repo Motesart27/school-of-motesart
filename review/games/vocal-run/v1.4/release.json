@@ -1,0 +1,39 @@
+{
+  "game": "Vocal Training: The Run",
+  "candidate": "Entrance playtest v1.4",
+  "availability": "restricted_local_playtest",
+  "owner_review_files": [
+    {
+      "name": "Vocal_Run_Game_Entrance_Playtest_v1_4.zip",
+      "bytes": 668708,
+      "sha256": "4fea7a98f8df50f58b72d739cea3bbd5e913be92369288b336a1efdd591f76e5"
+    },
+    {
+      "name": "Vocal_Run_Game_Play_Now_v1_4.html",
+      "bytes": 211351,
+      "sha256": "477550d646aded90b4ce3e6943a14842d7ec960e28a89eda6ba2fd6ac2b40c2e"
+    }
+  ],
+  "verification": {
+    "independent": [
+      "ZIP integrity and standalone identity",
+      "13/13 entrance classifier tests",
+      "standalone rebuilt from the packaged sources with the same SHA-256"
+    ],
+    "packaged": [
+      "93/93 synthetic browser checks",
+      "15 challenge controls"
+    ]
+  },
+  "curriculum": {
+    "activities": 9,
+    "student_assignment": "pending",
+    "teacher_review": "pending",
+    "physical_singer_and_microphone_validation": "pending"
+  },
+  "production": {
+    "dashboard": "Coming Soon",
+    "play_route": null,
+    "school_record_writes": false
+  }
+}

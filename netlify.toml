@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build"
+  command = "npm run build && python3 scripts/som_game_release_sync.py stamp"
   publish = "dist"
 
 # Proxy API calls to Railway backend (must come BEFORE the catch-all)

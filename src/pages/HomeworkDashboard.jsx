@@ -1,16 +1,8 @@
 import { useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { rhythmHomeworkCards as ASGN } from '../game/rhythmRacer/homeworkCards.js'
 
-/* ── Placeholder data — replaced by API when wired ── */
-const ASGN = [
-  { id:'gate4_rhythm', title:'Gate 4 Rhythm — Whole Note Pulse', type:'Homework', concept:'R_PULSE_WHOLE', route:'/rhythm-racer?concept=R_PULSE_WHOLE&assignment_id=gate4_rhythm&level=1', status:'In Progress', statusCls:'ip', countdown:'2 days left', cpCls:'cp-amber', progress:0, overdue:false,
-    desc:'Open Rhythm Racer Level 1. Listen for the long whole-note pulse, wait through the count-in, and tap when the marker reaches the car.' },
-  { id:'gate5_rhythm', title:'Gate 5 Rhythm — Half Notes', type:'Homework', concept:'R_PULSE_HALF', route:'/rhythm-racer?concept=R_PULSE_HALF&assignment_id=gate5_rhythm&level=2', status:'Pending', statusCls:'pn', countdown:'4 days left', cpCls:'cp-teal', progress:0, overdue:false,
-    desc:'Open Rhythm Racer Level 2. Tap the half-note pattern on beats 1 and 3 while keeping the space between them steady.' },
-  { id:'gate6_rhythm', title:'Gate 6 Rhythm — Quarter Notes', type:'Homework', concept:'R_PULSE_QUARTER', route:'/rhythm-racer?concept=R_PULSE_QUARTER&assignment_id=gate6_rhythm&level=3', status:'Pending', statusCls:'pn', countdown:'This week', cpCls:'cp-teal', progress:0, overdue:false,
-    desc:'Open Rhythm Racer Level 3. Tap every beat in the measure and keep the pulse even from count-in through the final stage.' },
-]
 const SHEETS = [
   { name:'C Major Scale', meta:'Added Jan 10 \u00b7 Ms. Johnson' },
   { name:'Hanon No. 1', meta:'Added Jan 8 \u00b7 Ms. Johnson' },
@@ -158,10 +150,12 @@ const FILTERS = ['All','Due Soon','Overdue','Completed']
 export default function HomeworkDashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const returnCard = ASGN.find(card => card.id === state?.homeworkCardId)
   const [tab, setTab] = useState('asgn')
   const [filter, setFilter] = useState('All')
-  const [detOpen, setDetOpen] = useState(false)
-  const [selAsgn, setSelAsgn] = useState(null)
+  const [detOpen, setDetOpen] = useState(Boolean(returnCard))
+  const [selAsgn, setSelAsgn] = useState(returnCard || null)
   const [helpActive, setHelpActive] = useState(false)
   const [guideShow, setGuideShow] = useState(false)
   const helpTimer = useRef(null)

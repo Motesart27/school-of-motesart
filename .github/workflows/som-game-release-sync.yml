@@ -1,0 +1,39 @@
+name: SOM game release sync
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '30 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: som-game-sync-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check game inventory, routes, mode guard and canonical asset
+        run: |
+          python3 scripts/som_game_release_sync.py validate
+          node --test verification/rhythm-racer-current.test.mjs
+      - name: Decide whether this games review is due
+        id: cadence
+        run: echo "due=$(python3 scripts/som_game_release_sync.py due)" >> "$GITHUB_OUTPUT"
+      - name: Verify public Netlify game versions
+        id: live
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.cadence.outputs.due == 'true'))
+        continue-on-error: true
+        run: python3 scripts/som_game_release_sync.py live
+      - name: Give an in-flight deployment time to finish before requesting one rebuild
+        if: steps.live.outcome == 'failure'
+        env:
+          SOM_GAME_MAIN_BUILD_HOOK: ${{ secrets.SOM_GAME_MAIN_BUILD_HOOK }}
+        run: |
+          sleep 90
+          python3 scripts/som_game_release_sync.py live || python3 scripts/som_game_release_sync.py recover
