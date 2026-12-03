@@ -97,7 +97,7 @@ Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 - Frontend branch `codex/admin-student-preview-20261203` adds `/admin/student-preview` from the Admin Students tab.
 - Uses a paired, admin-only read-only API keyed by the selected Student Instruments enrollment ID; no student password, token substitution, game attempt, or practice write.
 - Displays linked homework and explicitly marks practice/game telemetry unavailable. Current Student Home remains demo-filled; this is a data preview, not a pixel-exact student session.
-- The paired backend candidate requires `SOM_PREVIEW_ADMIN_USER_IDS` containing exactly two verified Users record IDs and rechecks current Admin/Active status. Until Delta and Jean are mapped and configured, the endpoint fails closed.
+- The paired backend candidate uses `SOM_ADMIN_USER_IDS` containing exactly two verified Users record IDs and rechecks current Admin/Active status. Until Delta and Jean are mapped and configured, the endpoint fails closed.
 - Local `npm run build` passed (existing Vite warnings). No merge, production deploy, account changes, or live acceptance test.
 
 ## SESSION START PROTOCOL (next session)
