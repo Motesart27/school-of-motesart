@@ -42,7 +42,7 @@ export default function RhythmRacerCurrent() {
     <main className="rr-current">
       <nav aria-label="Game navigation">
         <Link to="/games">Back to Games</Link>
-        <Link to="/academic-practice#rhythm">Academic practice</Link>
+        <Link to="/academic-practice#rhythm">Academic · Silent Night rhythm</Link>
       </nav>
       <iframe ref={player} referrerPolicy="no-referrer" title="Rhythm Racer Progressive Notation v0.9.1" src={rhythmPlayerUrl} sandbox="allow-scripts" allow="autoplay" />
     </main>

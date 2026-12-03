@@ -12,7 +12,7 @@ for (const [i,p] of score.phrases.entries()) {
 }
 const rhythmSource={label:'Mutopia, Stille Nacht (12 bars)',url:score.publisherPdf,durations:score.phrases.map(p=>p.barDurations.flat())}
 const cues={}
-for(const name of ['listen','turn','correct','retry']) cues[name]=(await readFile(new URL('./voice/'+name+'.mp3',import.meta.url))).toString('base64')
+for(const name of ['listen','turn','correct','retry']) cues[name]=(await readFile(new URL('../../../public/games/academic/cues/'+name+'.mp3',import.meta.url))).toString('base64')
 const data={title,key,phrases,weeklyPractice,spokenDegrees,rhythmSource,cues}
 const template=await read('./frame.html')
 const core=(await read('./assessment.mjs')).replaceAll('export function ','function ')

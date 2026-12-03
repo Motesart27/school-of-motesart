@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { isIndependentNotePractice } from '../src/game/findTheNote/academicAccess.js'
 import { canOpenRhythmGame, rhythmPlayerUrl } from '../src/game/rhythmRacer/currentRelease.js'
 
 import { rhythmHomeworkCards, rhythmHomeworkCardForRoute } from '../src/game/rhythmRacer/homeworkCards.js'
@@ -48,4 +49,13 @@ test('the school edition and legacy bookmark open guided practice and retain the
   assert.ok(source.toString().includes("window.parent.postMessage({type: 'som:open-academic', lane: 'rhythm'}"))
   const redirects = readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8')
   assert.ok(redirects.startsWith('/games/rhythm-racer/progressive-notation-v0.9.html  ' + rhythmPlayerUrl + '  302!'))
+})
+
+test('a free Academic model cannot replace a student assignment or a different key', () => {
+  for (const q of ['', '?mode=game', '?mode=academic']) assert.equal(isIndependentNotePractice(q), true)
+  for (const q of ['?assignment_id=lesson', '?mode=academic&key=C%23', '?studentId=example',
+    '?mode=academic&mode=game', '?mode=academic&concept=other', '?key=D', '?mode=anything']) {
+    assert.equal(isIndependentNotePractice(q), false, q)
+  }
+  assert.equal(isIndependentNotePractice('?mode=academic', '#assignment'), false)
 })
