@@ -384,9 +384,12 @@ const GREETING_PLAY_DELAY_MS = 200   // buffer before first greeting plays
 export default function TamiChat() {
   const { user, updateUser } = useAuth()
   const location = useLocation()
+  if (!user?.id || location.pathname.startsWith('/practice/T_HALF_STEP')) return null
+  return <ProfileChat key={user.id} user={user} updateUser={updateUser} location={location} />
+}
 
-  // Hide TamiChat on HalfStep practice pages (they have their own coach)
-  if (location.pathname.startsWith('/practice/T_HALF_STEP')) return null
+function ProfileChat({ user, updateUser, location }) {
+
 
   const [isOpen, setIsOpen] = useState(false)
   const [showQuickActions, setShowQuickActions] = useState(false)
@@ -433,7 +436,7 @@ useEffect(() => {
 // === END AUTO SAVE ===
 // === LAYER A: localStorage persistence helpers ===
 const _tamiKey = () => {
-  const id = user?.id || user?.email
+  const id = user.id
   return id ? `tami_chat_${id}` : null
 }
 
@@ -481,7 +484,7 @@ const restoreCheckedRef = useRef('pending')
   const saveTimeoutRef = useRef(null)
 // === END LAYER A HELPERS ===
   const _tamiUserId = () =>
-    user?.id || (user?.email ? user.email.toLowerCase().trim() : null) || null
+    user.id
 
   const studentName = user?.name || user?.email?.split('@')[0] || 'Friend'
 
@@ -582,35 +585,6 @@ useEffect(() => {
     }
   }, [isOpen])
 
-  // Reset TAMi state when user identity changes (logout / login as different user)
-  const prevUserIdRef = useRef(null)
-  useEffect(() => {
-  // === LAYER A: Restore chat BEFORE greeting ===
-  if (restoreCheckedRef.current === 'pending') {
-    const restored = _tamiLoad()
-
-    if (restored) {
-      setMessages(restored.messages || [])
-      setHistory(restored.history || [])
-      setHasGreeted(true)
-    }
-
-    restoreCheckedRef.current = 'done'
-  }
-  // === END RESTORE ===
-    const currentId = user?.id || user?.email || null
-    if (prevUserIdRef.current !== null && prevUserIdRef.current !== currentId) {
-      clearTimeout(saveTimeoutRef.current)
-      // Identity changed â clear everything so new user gets a fresh greeting
-      setHasGreeted(false)
-      setMessages([])
-      setHistory([])
-      setLoading(false)
-      restoreCheckedRef.current = 'pending'
-    }
-    prevUserIdRef.current = currentId
-  }, [user?.id, user?.email])
-
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -627,10 +601,10 @@ useEffect(() => {
   // Greeting on first open - single authority: backend only
   useEffect(() => {
     if (!isOpen || hasGreeted || !user) return
-    const _dbgRole = (user?.role||'student').toLowerCase(); const _dbgDash = dashboard; const _dbgSK = 'tami_session_'+(user?.id||user?.email||'anon'); console.log('[TAMi:debug] panel open', { role: _dbgRole, dashboard: _dbgDash, hasSession: !!sessionStorage.getItem(_dbgSK) })
+    const _dbgRole = (user?.role||'student').toLowerCase(); const _dbgDash = dashboard; const _dbgSK = 'tami_session_'+user.id; console.log('[TAMi:debug] panel open', { role: _dbgRole, dashboard: _dbgDash, hasSession: !!sessionStorage.getItem(_dbgSK) })
 
     // Session guard: greet ONCE per authenticated login session (not time-windowed)
-    const sessionKey = 'tami_session_' + (user?.id || user?.email || 'anon')
+    const sessionKey = 'tami_session_' + user.id
     if (sessionStorage.getItem(sessionKey)) {
       setHasGreeted(true)
       const role = (user?.role || 'student').toLowerCase()
