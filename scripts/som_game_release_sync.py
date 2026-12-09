@@ -53,7 +53,24 @@ def catalog():
             require("route" not in game and "asset" not in game, "Unreleased game lists a student launch")
             continue
         route = re.escape(game["route"])
-        require(re.search(rf'<Route\s+path="{route}"[^\n]*<{game["component"]}\b', router), "Wrong game route for " + game["title"])
+        direct_route = re.search(rf'<Route\s+path="{route}"[^\n]*<{game["component"]}\b', router)
+        if game["id"] == "find-the-note" and not direct_route:
+            # The existing game stays behind Auth, except an explicitly
+            # ungraded, non-persistent, PR-14-only review of one known song.
+            guard = (ROOT / "src/game/findTheNote/academicAccess.js").read_text()
+            game_source = (ROOT / "src/pages/GamePage.jsx").read_text()
+            require('<Route path="/game" element={<FindTheNoteRoute />} />' in router
+                    and 'canReviewSilentNightWithoutLogin(window.location.hostname, search, hash)' in router
+                    and '<ProtectedRoute><GamePage /></ProtectedRoute>' in router,
+                    "Find the Note preview must retain protected production routing")
+            require("hostname !== 'deploy-preview-14--school-of-motesart.netlify.app'" in guard
+                    and "params.get('mode') === 'academic'" in guard
+                    and "params.get('song') === 'silent-night-c'" in guard
+                    and "if (previewOnly || sessionLogged || mode === 'academic') return" in game_source
+                    and 'disabled={previewOnly || isHomeworkSession' in game_source,
+                    "Find the Note preview must be host-bound, ungraded, and unable to save")
+        else:
+            require(direct_route, "Wrong game route for " + game["title"])
         require(f"navigate('{game['route']}')" in dashboard and (ROOT / game["source"]).is_file(), "Missing dashboard launch or source")
         if "asset" in game:
             contents = (ROOT / "public" / game["asset"].lstrip("/")).read_bytes()
