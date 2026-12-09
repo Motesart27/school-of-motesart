@@ -92,7 +92,7 @@ test('Silent Night uses exactly the approved chart melody inside Find the Note A
   assert.ok(game.includes('const academicTarget = activeSongPart ? activeSongPart.noteIndices : academicMystery'))
   assert.ok(game.includes('playTone(NOTE_FREQS[ni], 0.5)'))
   assert.ok(game.includes('songMode={isSongAcademic}'))
-  assert.ok(game.includes("if (sessionLogged || mode === 'academic') return"))
+  assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
   assert.ok(!game.includes('href="/academic-practice#pitch"'))
 })
 
