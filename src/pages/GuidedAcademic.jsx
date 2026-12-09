@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import './RhythmRacerCurrent.css'
 
 const lanes = { '#pitch': 'Find the Note', '#bass': 'Find the Note bass',
@@ -8,6 +8,8 @@ export default function GuidedAcademic() {
   const { hash } = useLocation()
   const lane = Object.hasOwn(lanes, hash) ? hash : '#pitch'
   const rhythm = lane === '#rhythm'
+  // Legacy links must open the song in the EXISTING Find the Note Academic game.
+  if (lane === '#pitch' || lane === '#melody') return <Navigate to="/game?mode=academic&song=silent-night-c" replace />
   return (
     <main className="rr-current">
       <nav aria-label="Practice navigation">
