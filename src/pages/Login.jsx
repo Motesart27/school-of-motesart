@@ -127,6 +127,19 @@ export default function Login() {
             </button>
           </div>
 
+          {window.location.hostname === 'deploy-preview-14--school-of-motesart.netlify.app' && (
+            <a href="/game?mode=academic&song=silent-night-c"
+              style={{display:'block',marginTop:18,padding:'13px 18px',
+                borderRadius:12,textDecoration:'none',color:'#fff',
+                background:'rgba(20,184,166,.23)',border:'1px solid rgba(45,212,191,.6)',
+                fontWeight:700,textAlign:'center'}}>
+              Review Find the Note · Silent Night in C
+              <span style={{display:'block',fontSize:11,fontWeight:400,marginTop:4}}>
+                No sign-in · ungraded preview only
+              </span>
+            </a>
+          )}
+
           <div style={S.footer}>
             <span>School of Motesart</span>
             <button
