@@ -180,7 +180,7 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode, songMode = 
  ))}
 
  {Array.from({length: octaves}, (_,o) => {
- const octaveStart = o * 8
+ const octaveStart = o * (songMode ? 7 : 8)
  return BLACK_OFFSETS.map(offset => {
  const whiteIdx = octaveStart + offset
  if (whiteIdx >= totalWhite - 1) return null
@@ -904,10 +904,10 @@ function FindTheNoteGame() {
   <div style={{width:32,height:32,borderRadius:'50%',background:'linear-gradient(135deg,#7c3aed,#a855f7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:900,color:'#fff',flexShrink:0}}>
    {(storedUser.name||'S')[0].toUpperCase()}
   </div>
-  {isHomeworkSession
+  {(isHomeworkSession || isSongAcademic)
    ? <div className="gp-academic-tag">
       <span className="gp-at-title">Academic</span>
-      <span className="gp-at-concept">{conceptDisplayName}</span>
+      <span className="gp-at-concept">{isSongAcademic ? 'Silent Night in C' : conceptDisplayName}</span>
      </div>
    : <div className="gp-pill-pts">{sessionPoints + (s.correct * 100)} pts</div>
   }
@@ -967,7 +967,7 @@ function FindTheNoteGame() {
  )
  })}
  </div>
- <div className="gp-staff-hint">C Major Scale · Play Scale lights the notes · Find Note is audio only</div>
+ <div className="gp-staff-hint">{isSongAcademic ? 'Silent Night melody · listen, then find these notes on the keyboard' : 'C Major Scale · Play Scale lights the notes · Find Note is audio only'}</div>
  </div>
 
  {/* Title */}
@@ -1231,11 +1231,11 @@ function FindTheNoteGame() {
  <div className="gp-kb">
  <div style={{display:'flex',alignItems:'center',gap:12}}>
  <div className="gp-lvl-badge">
- <div className="gp-lvl-num">{level}</div>
- <div className="gp-lvl-lbl">Level</div>
+ <div className="gp-lvl-num">{isSongAcademic ? songPartIndex + 1 : level}</div>
+ <div className="gp-lvl-lbl">{isSongAcademic ? 'Melody part' : 'Level'}</div>
  </div>
  <div>
- <div style={{fontSize: mob ? 13 : 15,fontWeight:700}}>C Major Scale</div>
+ <div style={{fontSize: mob ? 13 : 15,fontWeight:700}}>{isSongAcademic ? 'Silent Night melody · C' : 'C Major Scale'}</div>
  <div style={{fontSize:11,color:'#64748b'}}>Tap the keys to answer</div>
  </div>
  </div>
