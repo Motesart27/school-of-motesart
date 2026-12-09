@@ -97,5 +97,44 @@
       7,
       5
     ]
+  },
+  "findTheNoteAcademic": {
+    "engine": "FindTheNote",
+    "mode": "academic",
+    "exerciseId": "silent-night-c",
+    "conceptId": "T_SCALE_DEGREES_MAJOR",
+    "sourcePdfSha256": "62d06ac01904ece8f5a03f261cbcb9ec2992b5a7f3dc05bd3d2a5c712bb0b854",
+    "sourceMelodyNotes": 46,
+    "partLengths": [
+      [
+        4,
+        4
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        6,
+        1
+      ]
+    ],
+    "weeklyMinutes": 10,
+    "sheetMusicFocus": "page 1: right-hand melody; prime means upper octave",
+    "learningObjective": "Listen to the song melody, find each note on the piano in order, receive specific feedback and retry",
+    "assessmentStatus": "practice-only until authenticated assignment, durable save and teacher review are verified",
+    "rhythmScoringStatus": "performed rhythm requires separate teacher confirmation"
   }
 }
