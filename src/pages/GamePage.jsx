@@ -363,7 +363,7 @@ function Confetti() {
 }
 
 // COMPONENT 
-export default function GamePage() {
+export default function GamePage({ previewOnly = false }) {
  const { search, hash } = useLocation()
  if (!isIndependentNotePractice(search, hash)) {
    return <main className="rr-current rr-current-hold">
@@ -373,10 +373,10 @@ export default function GamePage() {
      <Link to="/game?mode=academic" target="_blank" rel="noopener noreferrer">Open separate ear training</Link>
    </main>
  }
- return <FindTheNoteGame />
+ return <FindTheNoteGame previewOnly={previewOnly} />
 }
 
-function FindTheNoteGame() {
+function FindTheNoteGame({ previewOnly = false }) {
  const mob = useIsMobile()
  const navigate = useNavigate()
  const [searchParams] = useSearchParams()
@@ -481,7 +481,7 @@ function FindTheNoteGame() {
 
  // Log session + leaderboard
  const logSession = useCallback(async () => {
- if (sessionLogged || mode === 'academic') return
+ if (previewOnly || sessionLogged || mode === 'academic') return
  const s = sessionRef.current
  const user = JSON.parse(localStorage.getItem('som_user') || '{}')
  const durationSeconds = Math.round((Date.now() - s.startTime) / 1000)
@@ -537,7 +537,7 @@ function FindTheNoteGame() {
  } catch (e) {
  console.warn('Session/leaderboard log failed:', e)
  }
- }, [sessionLogged, mode, level])
+ }, [previewOnly, sessionLogged, mode, level])
 
  // Generate mystery sequence whenever level or noteCount changes
  useEffect(() => {
@@ -1021,6 +1021,9 @@ function FindTheNoteGame() {
      : <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>Choose Silent Night in C to find the actual melody notes, not random scale notes.</p>}
   </section>
  )}
+ {previewOnly && <div role="status" style={{maxWidth:440,textAlign:'center',fontSize:12,color:'#c4b5fd',padding:'6px 12px'}}>
+    Review preview only · no sign-in required · no student data, game points, or homework completion is saved.
+  </div>}
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
@@ -1209,7 +1212,7 @@ function FindTheNoteGame() {
    if (mode !== 'academic') { setAnswers([]); setAcademicTurn('ready'); setAcademicFeedback([]) }
    setMode('academic')
  }}> Academic</button>
- <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
+ <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
  </div>
  {isHomeworkSession && (
  <div style={{fontSize:11,color:'rgba(255,255,255,.4)',textAlign:'center',marginTop:4}}>
