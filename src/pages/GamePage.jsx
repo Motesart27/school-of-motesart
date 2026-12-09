@@ -107,7 +107,7 @@ function generateMystery(length, prevMystery) {
 
 // Silent Night is curriculum content within EXISTING Find the Note Academic.
 const SILENT_NIGHT_SONG = 'silent-night-c'
-const SILENT_NIGHT_PART_LENGTHS = [[4,4],[3,3],[5,4],[5,4],[5,2],[6,1]]
+const SILENT_NIGHT_PART_LENGTHS = silentNightLesson.findTheNoteAcademic.partLengths
 function melodyDegreeIndex(degree) {
  const match = /^([1-7])(′?)$/.exec(degree)
  if (!match) throw new Error('Unknown melody degree in Silent Night source')
@@ -123,7 +123,7 @@ const silentNightParts = silentNightLesson.phrases.flatMap((phrase, phraseIndex)
   return {phrase:phraseIndex+1,part:partIndex+1,degrees,noteIndices:degrees.map(melodyDegreeIndex)}
  })
 })
-if(silentNightParts.flatMap(p=>p.noteIndices).length!==46)
+if(silentNightParts.flatMap(p=>p.noteIndices).length!==silentNightLesson.findTheNoteAcademic.sourceMelodyNotes)
  throw new Error('Silent Night must retain all 46 melody notes')
 
 // PIANO COMPONENT 
