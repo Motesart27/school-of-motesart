@@ -1,6 +1,7 @@
 // GAME / DIAGNOSTIC LAYER — /game
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { isIndependentNotePractice } from '../game/findTheNote/academicAccess.js'
+import silentNightLesson from '../game/silentNightAcademic/lesson.json'
 import useIsMobile from '../hooks/useIsMobile.js'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { updateWYLFromBehavior } from "../services/wylEvolution.js"
@@ -104,8 +105,29 @@ function generateMystery(length, prevMystery) {
  return seq
 }
 
+// Silent Night is curriculum content within EXISTING Find the Note Academic.
+const SILENT_NIGHT_SONG = 'silent-night-c'
+const SILENT_NIGHT_PART_LENGTHS = silentNightLesson.findTheNoteAcademic.partLengths
+function melodyDegreeIndex(degree) {
+ const match = /^([1-7])(′?)$/.exec(degree)
+ if (!match) throw new Error('Unknown melody degree in Silent Night source')
+ return Number(match[1])-1+(match[2]?7:0)
+}
+const silentNightParts = silentNightLesson.phrases.flatMap((phrase, phraseIndex) => {
+ const sizes = SILENT_NIGHT_PART_LENGTHS[phraseIndex]
+ if (!sizes || sizes.reduce((sum,n)=>sum+n,0)!==phrase.degrees.length)
+  throw new Error('Silent Night phrase diverges from approved chart')
+ let offset=0
+ return sizes.map((n,partIndex) => {
+  const degrees=phrase.degrees.slice(offset,offset+n);offset+=n
+  return {phrase:phraseIndex+1,part:partIndex+1,degrees,noteIndices:degrees.map(melodyDegreeIndex)}
+ })
+})
+if(silentNightParts.flatMap(p=>p.noteIndices).length!==silentNightLesson.findTheNoteAcademic.sourceMelodyNotes)
+ throw new Error('Silent Night must retain all 46 melody notes')
+
 // PIANO COMPONENT 
-function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
+function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode, songMode = false }) {
  const whiteKeys = keys
  const totalWhite = whiteKeys.length
  const BLACK_OFFSETS = [0,1,3,4,5]
@@ -153,12 +175,12 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
  : 'inset -2px 0 0 rgba(0,0,0,.08), inset 2px 0 0 rgba(255,255,255,.6), inset 0 -3px 0 #94a3b8, 2px 0 4px rgba(0,0,0,.2)',
  }}
  >
- <span style={{fontSize:13,fontWeight:800,color: k.isOctaveC ? '#1d4ed8' : '#475569',pointerEvents:'none'}}>{labelMode === 'num' ? k.num : k.name}</span>
+ <span style={{fontSize:13,fontWeight:800,color: k.isOctaveC ? '#1d4ed8' : '#475569',pointerEvents:'none'}}>{labelMode === 'num' ? (songMode ? String(k.idx % 7 + 1) + '′'.repeat(Math.floor(k.idx / 7)) : k.num) : (songMode ? k.name + (4 + Math.floor(k.idx / 7)) : k.name)}</span>
  </div>
  ))}
 
  {Array.from({length: octaves}, (_,o) => {
- const octaveStart = o * 8
+ const octaveStart = o * (songMode ? 7 : 8)
  return BLACK_OFFSETS.map(offset => {
  const whiteIdx = octaveStart + offset
  if (whiteIdx >= totalWhite - 1) return null
@@ -341,7 +363,7 @@ function Confetti() {
 }
 
 // COMPONENT 
-export default function GamePage() {
+export default function GamePage({ previewOnly = false }) {
  const { search, hash } = useLocation()
  if (!isIndependentNotePractice(search, hash)) {
    return <main className="rr-current rr-current-hold">
@@ -351,10 +373,10 @@ export default function GamePage() {
      <Link to="/game?mode=academic" target="_blank" rel="noopener noreferrer">Open separate ear training</Link>
    </main>
  }
- return <FindTheNoteGame />
+ return <FindTheNoteGame previewOnly={previewOnly} />
 }
 
-function FindTheNoteGame() {
+function FindTheNoteGame({ previewOnly = false }) {
  const mob = useIsMobile()
  const navigate = useNavigate()
  const [searchParams] = useSearchParams()
@@ -371,7 +393,6 @@ function FindTheNoteGame() {
  // Level lives in state so UI updates when it changes
  const [level, setLevel] = useState(1)
 
- const keys = getPianoKeys(level)
  const noteCount = getNoteCount(level)
  const maxScaleReplays = getMaxScaleReplays(level)
  const maxFindReplays = getMaxFindReplays()
@@ -388,9 +409,16 @@ function FindTheNoteGame() {
  const [findReplays, setFindReplays] = useState(2)
  const [mystery, setMystery] = useState([])
  const [mode, setMode] = useState(urlMode === 'academic' ? 'academic' : 'game')
+ const [academicSong, setAcademicSong] = useState(urlMode === 'academic' && searchParams.get('song')===SILENT_NIGHT_SONG ? SILENT_NIGHT_SONG : '')
+ const [songPartIndex, setSongPartIndex] = useState(0)
  const [academicTurn, setAcademicTurn] = useState('ready')
  const [academicFeedback, setAcademicFeedback] = useState([])
  const [academicMystery, setAcademicMystery] = useState(() => generateMystery(1, []))
+ const isSongAcademic = mode==='academic' && academicSong===SILENT_NIGHT_SONG
+ const activeSongPart = isSongAcademic ? silentNightParts[songPartIndex] : null
+ const academicTarget = activeSongPart ? activeSongPart.noteIndices : academicMystery
+ const keys = getPianoKeys(isSongAcademic ? 9 : level)
+ const pianoOctaves = getOctaves(isSongAcademic ? 9 : level)
  const [academicVoice, setAcademicVoice] = useState(true)
  const cueRef = useRef(null)
  const mounted = useRef(true)
@@ -453,7 +481,7 @@ function FindTheNoteGame() {
 
  // Log session + leaderboard
  const logSession = useCallback(async () => {
- if (sessionLogged || mode === 'academic') return
+ if (previewOnly || sessionLogged || mode === 'academic') return
  const s = sessionRef.current
  const user = JSON.parse(localStorage.getItem('som_user') || '{}')
  const durationSeconds = Math.round((Date.now() - s.startTime) / 1000)
@@ -509,7 +537,7 @@ function FindTheNoteGame() {
  } catch (e) {
  console.warn('Session/leaderboard log failed:', e)
  }
- }, [sessionLogged, mode, level])
+ }, [previewOnly, sessionLogged, mode, level])
 
  // Generate mystery sequence whenever level or noteCount changes
  useEffect(() => {
@@ -561,8 +589,8 @@ function FindTheNoteGame() {
  return
  }
  const ni = noteIndices[i]
- // Audio only no setLitNote
- playTone(SCALE_NOTES[ni].freq, 0.5)
+ // Audio only, no answer lights. Supports the upper melody octave.
+ playTone(NOTE_FREQS[ni], 0.5)
  i++
  setTimeout(step, 620)
  }
@@ -595,11 +623,11 @@ function FindTheNoteGame() {
 
  const findNote = () => {
  if (mode === 'academic') {
-   if (playingRef.current || academicTurn === 'listening' || !academicMystery.length) return
+   if (playingRef.current || academicTurn === 'listening' || !academicTarget.length) return
    setAnswers([])
    setAcademicFeedback([])
    setAcademicTurn('listening')
-   cue('listen', () => playSequenceHidden(academicMystery, () => { setAcademicTurn('playing'); cue('turn') }))
+   cue('listen', () => playSequenceHidden(academicTarget, () => { setAcademicTurn('playing'); cue('turn') }))
    return
  }
  if (findReplays <= 0 || !mystery.length || isPlaying) return
@@ -656,8 +684,8 @@ function FindTheNoteGame() {
  const next = [...answers, mode === 'academic' ? noteIdx : scaleNote]
  setAnswers(next)
  if (mode === 'academic') {
-   if (next.length === academicMystery.length) {
-     const feedback = next.map((played, index) => ({played, expected: academicMystery[index]}))
+   if (next.length === academicTarget.length) {
+     const feedback = next.map((played, index) => ({played, expected: academicTarget[index]}))
      setAcademicFeedback(feedback)
      const correct = feedback.every(item => item.played === item.expected)
      setAcademicTurn(correct ? 'correct' : 'retry'); cue(correct ? 'correct' : 'retry')
@@ -750,13 +778,13 @@ function FindTheNoteGame() {
  setFindReplays(getMaxFindReplays())
  }, isHomeworkSession && allCorrect ? 4000 : 1600)
  }
- }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicMystery, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase])
+ }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase])
 
  const resetGame = () => {
  if (mode === 'academic') {
    if (isPlaying || academicTurn === 'listening') return
    setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   setAcademicMystery(generateMystery(academicMystery.length, academicMystery))
+   if(!isSongAcademic) setAcademicMystery(generateMystery(academicMystery.length, academicMystery))
    return
  }
  setLevel(1)
@@ -876,10 +904,10 @@ function FindTheNoteGame() {
   <div style={{width:32,height:32,borderRadius:'50%',background:'linear-gradient(135deg,#7c3aed,#a855f7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:900,color:'#fff',flexShrink:0}}>
    {(storedUser.name||'S')[0].toUpperCase()}
   </div>
-  {isHomeworkSession
+  {(isHomeworkSession || isSongAcademic)
    ? <div className="gp-academic-tag">
       <span className="gp-at-title">Academic</span>
-      <span className="gp-at-concept">{conceptDisplayName}</span>
+      <span className="gp-at-concept">{isSongAcademic ? 'Silent Night in C' : conceptDisplayName}</span>
      </div>
    : <div className="gp-pill-pts">{sessionPoints + (s.correct * 100)} pts</div>
   }
@@ -939,7 +967,7 @@ function FindTheNoteGame() {
  )
  })}
  </div>
- <div className="gp-staff-hint">C Major Scale · Play Scale lights the notes · Find Note is audio only</div>
+ <div className="gp-staff-hint">{isSongAcademic ? 'Silent Night melody · listen, then find these notes on the keyboard' : 'C Major Scale · Play Scale lights the notes · Find Note is audio only'}</div>
  </div>
 
  {/* Title */}
@@ -949,32 +977,53 @@ function FindTheNoteGame() {
  <button className="gp-info" onClick={()=>setShowHtp(true)}>i</button>
  </div>
  <div style={{fontSize:13,color:'#64748b',marginTop:4}}>
- {mode === 'academic' ? 'C major · independent ear training' : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
+ {mode === 'academic' ? (isSongAcademic ? 'Silent Night · Academic melody' : 'C major · independent ear training') : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
  </div>
  </div>
 
  {mode === 'academic' && (
   <section aria-label="Academic ear training" style={{width:'100%',maxWidth:440,textAlign:'center',padding:'8px 12px'}}>
-   <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn === 'listening'} onChange={e => {
-     setAcademicMystery(generateMystery(Number(e.target.value), [])); setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   }}>{[1,2,4].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-   <label style={{display:'block'}}><input type="checkbox" checked={academicVoice} onChange={e => setAcademicVoice(e.target.checked)} /> Spoken cues</label>
+   <label>Academic exercise <select value={academicSong} disabled={isPlaying || academicTurn==='listening'}
+    onChange={e=>{
+     setAcademicSong(e.target.value===SILENT_NIGHT_SONG?SILENT_NIGHT_SONG:'')
+     setSongPartIndex(0);setAnswers([]);setAcademicFeedback([]);setAcademicTurn('ready')
+    }}>
+     <option value="">C major ear training</option>
+     <option value={SILENT_NIGHT_SONG}>Silent Night in C · melody</option>
+   </select></label>
+   {isSongAcademic
+    ? <p style={{margin:'8px 0',color:'#e9d5ff'}}>Silent Night · part {songPartIndex+1} of {silentNightParts.length} · phrase {activeSongPart?.phrase} of 6</p>
+    : <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn==='listening'}
+      onChange={e=>{setAcademicMystery(generateMystery(Number(e.target.value),[]));setAnswers([]);setAcademicFeedback([]);setAcademicTurn('ready')}}>
+      {[1,2,4].map(n=><option key={n} value={n}>{n}</option>)}
+     </select></label>}
+   <label style={{display:'block'}}><input type="checkbox" checked={academicVoice}
+    onChange={e=>setAcademicVoice(e.target.checked)} /> Spoken cues</label>
    <div role="status" aria-live="polite">
     <strong>{{ready:'Listen first',listening:'Listen to the note model',scale:'Listen to the scale',playing:'Your turn · play the notes',correct:'Correct · right notes',retry:'Try again'}[academicTurn]}</strong>
-    <p>{academicTurn === 'ready' ? 'Choose Hear the model, then copy the notes on the keys.' :
-        academicTurn === 'retry' ? 'Hear the same notes again, then try the pattern.' :
-        academicTurn === 'correct' ? 'You matched the notes in order.' :
-        academicTurn === 'playing' ? 'Play each note in the order you heard it.' : 'Wait until Your turn appears.'}</p>
+    <p>{academicTurn==='ready'?'Hear the model, then find the notes on the piano in order.':
+         academicTurn==='retry'?'Hear the SAME notes and try again. Repeated notes count separately.':
+         academicTurn==='correct'?'You found every note in this part.':
+         academicTurn==='playing'?'Your turn: play the notes you heard in order.':'Listen until Your turn appears.'}</p>
    </div>
-   {academicFeedback.length > 0 && <ol style={{textAlign:'left'}}>
-     {academicFeedback.map(({played,expected},i) => <li key={i}>{played === expected ? 'Right' : 'Try again'} · note {i+1}: expected {NOTE_NAMES[expected]}{4+Math.floor(expected/7)}, played {NOTE_NAMES[played]}{4+Math.floor(played/7)}.</li>)}
+   {academicFeedback.length>0&&<ol style={{textAlign:'left'}}>
+     {academicFeedback.map(({played,expected},i)=><li key={i}>
+      {played===expected?'Right':'Try again'} · note {i+1}: expected {NOTE_NAMES[expected]}{4+Math.floor(expected/7)}, played {NOTE_NAMES[played]}{4+Math.floor(played/7)}.
+     </li>)}
    </ol>}
-   {academicTurn === 'correct' && <button type="button" onClick={() => {
-     setAcademicMystery(generateMystery(academicMystery.length,academicMystery)); setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   }}>Next note model</button>}
-   <a href="/academic-practice#pitch" style={{display:'block',color:'#aee9ff',marginTop:8}}>Practice Silent Night in C · guided lesson</a>
+   {academicTurn==='correct'&&<button type="button" onClick={()=>{
+     if(isSongAcademic)setSongPartIndex(i=>i+1<silentNightParts.length?i+1:0)
+     else setAcademicMystery(generateMystery(academicMystery.length,academicMystery))
+     setAnswers([]);setAcademicFeedback([]);setAcademicTurn('ready')
+   }}>{isSongAcademic?(songPartIndex===silentNightParts.length-1?'Review the melody again':'Next melody part'):'Next note model'}</button>}
+   {isSongAcademic
+     ? <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>46 melody notes · C = 1 · ′ is the upper octave. Practice only; no homework result is submitted yet.</p>
+     : <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>Choose Silent Night in C to find the actual melody notes, not random scale notes.</p>}
   </section>
  )}
+ {previewOnly && <div role="status" style={{maxWidth:440,textAlign:'center',fontSize:12,color:'#c4b5fd',padding:'6px 12px'}}>
+    Review preview only · no sign-in required · no student data, game points, or homework completion is saved.
+  </div>}
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
@@ -1163,7 +1212,7 @@ function FindTheNoteGame() {
    if (mode !== 'academic') { setAnswers([]); setAcademicTurn('ready'); setAcademicFeedback([]) }
    setMode('academic')
  }}> Academic</button>
- <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
+ <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
  </div>
  {isHomeworkSession && (
  <div style={{fontSize:11,color:'rgba(255,255,255,.4)',textAlign:'center',marginTop:4}}>
@@ -1185,11 +1234,11 @@ function FindTheNoteGame() {
  <div className="gp-kb">
  <div style={{display:'flex',alignItems:'center',gap:12}}>
  <div className="gp-lvl-badge">
- <div className="gp-lvl-num">{level}</div>
- <div className="gp-lvl-lbl">Level</div>
+ <div className="gp-lvl-num">{isSongAcademic ? songPartIndex + 1 : level}</div>
+ <div className="gp-lvl-lbl">{isSongAcademic ? 'Melody part' : 'Level'}</div>
  </div>
  <div>
- <div style={{fontSize: mob ? 13 : 15,fontWeight:700}}>C Major Scale</div>
+ <div style={{fontSize: mob ? 13 : 15,fontWeight:700}}>{isSongAcademic ? 'Silent Night melody · C' : 'C Major Scale'}</div>
  <div style={{fontSize:11,color:'#64748b'}}>Tap the keys to answer</div>
  </div>
  </div>
@@ -1197,11 +1246,12 @@ function FindTheNoteGame() {
  <div className="gp-piano-wrap">
  <Piano
  keys={keys}
- octaves={getOctaves(level)}
+ octaves={pianoOctaves}
  pressed={pressed}
  onKeyPress={pressKey}
  mob={mob}
  labelMode={labelMode}
+ songMode={isSongAcademic}
  />
  </div>
 
@@ -1209,7 +1259,7 @@ function FindTheNoteGame() {
  <div className="gp-answer">
  <span style={{fontSize:12,fontWeight:600,color:'#60a5fa'}}>Your answer:</span>
  <span style={{fontSize: mob ? 13 : 15,fontFamily:'monospace',fontWeight:700,color:'#93c5fd'}}>
- {answers.map(i => SCALE_NOTES[i % 8].name).join(' ')}
+ {answers.map(i => NOTE_NAMES[i]+(isSongAcademic?4+Math.floor(i/7):'')).join(' ')}
  </span>
  </div>
  )}

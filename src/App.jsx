@@ -9,6 +9,7 @@ import ParentDashboard from './pages/ParentDashboard.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import AmbassadorDashboard from './pages/AmbassadorDashboard.jsx'
 import GamePage from './pages/GamePage.jsx'
+import { canReviewSilentNightWithoutLogin } from './game/findTheNote/academicAccess.js'
 import GuidedAcademic from './pages/GuidedAcademic.jsx'
 import GamesDashboard from './pages/GamesDashboard.jsx'
 import HomeworkDashboard from './pages/HomeworkDashboard.jsx'
@@ -42,6 +43,15 @@ function ProtectedRoute({ children }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/" replace />
   return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
+}
+
+// This does not create a second game or an authentication bypass for any data.
+ // The only signed-out preview is the known ungraded Silent Night exercise.
+function FindTheNoteRoute() {
+  const { search, hash } = useLocation()
+  const previewOnly = canReviewSilentNightWithoutLogin(window.location.hostname, search, hash)
+  if (previewOnly) return <ErrorBoundary><GamePage previewOnly /></ErrorBoundary>
+  return <ProtectedRoute><GamePage /></ProtectedRoute>
 }
 
 function TeacherRoute({ children }) {
@@ -102,7 +112,7 @@ export default function App() {
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/ambassador" element={<AmbassadorRoute><AmbassadorDashboard /></AmbassadorRoute>} />
       <Route path="/academic-practice" element={<ProtectedRoute><GuidedAcademic /></ProtectedRoute>} />
-      <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
+      <Route path="/game" element={<FindTheNoteRoute />} />
       <Route path="/games" element={<ProtectedRoute><GamesDashboard /></ProtectedRoute>} />
       <Route path="/homework" element={<ProtectedRoute><HomeworkDashboard /></ProtectedRoute>} />
       <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
