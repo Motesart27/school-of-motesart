@@ -874,7 +874,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  <div className="gp"><style>{css}</style>
   {previewOnly && <style>{`/* Netlify's review toolbar must not intercept guest piano taps. */
     [data-netlify-deploy-id], iframe[title="Netlify Drawer"] { pointer-events: none !important; }
-    iframe[title="Netlify Drawer"] { display: none !important; }`}</style>}
+    iframe[title="Netlify Drawer"] { visibility: hidden !important; }`}</style>}
 
  {/* CONFETTI + LEVEL UP OVERLAY */}
  {showLevelUp && pendingLevel && (
