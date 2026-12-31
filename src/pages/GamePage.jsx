@@ -789,7 +789,9 @@ function FindTheNoteGame({ previewOnly = false }) {
  if (mode === 'academic') {
    if (isPlaying || academicTurn === 'listening') return
    setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   if(!isSongAcademic) setAcademicMystery(generateMystery(academicMystery.length, academicMystery))
+   if (isSongAcademic) setSongPartIndex(0)
+   else setAcademicMystery([0]) // Fresh C-major tonic, one note; no inherited learner progress.
+   setLabelMode('abc')
    return
  }
  setLevel(1)
