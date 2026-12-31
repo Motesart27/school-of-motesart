@@ -1041,10 +1041,10 @@ function FindTheNoteGame({ previewOnly = false }) {
  {mode === 'academic' ? (isSongAcademic ? 'Silent Night · Academic melody' : 'C major · independent ear training') : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
  </div>
  {mode === 'game' && <div role="status" style={{fontSize:15,fontWeight:600,color:'#e2e8f0',marginTop:8}}>
- {isEvaluating ? (Object.values(noteStates).includes('wrong') ? 'Not quite. Try the next one.' : 'You found it!')
-  : isPlaying ? 'Listen...'
-  : heard ? (noteCount === 1 ? 'Find that note on the piano' : 'Play those notes in order')
-  : 'Tap Find Note and listen'}
+ {isEvaluating ? (gameFeedback?.title || 'Checking notes...')
+  : isPlaying ? 'Listen carefully...'
+  : heard ? (noteCount === 1 ? 'Your turn: find that note' : `Your turn: note ${answerRef.current.length+1} of ${noteCount}`)
+  : replaySameNotes ? 'Replay the SAME notes, then try again' : 'Tap the red Find Note button to begin'}
  </div>}
  </div>
 
@@ -1088,16 +1088,30 @@ function FindTheNoteGame({ previewOnly = false }) {
  {previewOnly && <div role="status" style={{maxWidth:440,textAlign:'center',fontSize:12,color:'#c4b5fd',padding:'6px 12px'}}>
     Preview · nothing is saved
   </div>}
+ {mode === 'game' && gameFeedback && <section role="status" aria-live="polite"
+  className={`gp-note-result ${gameFeedback.kind}`} data-testid="note-result">
+  <h2>{gameFeedback.title}</h2>
+  <p>{gameFeedback.detail}</p>
+ </section>}
+ {mode === 'game' && !isPlaying && !heard && !isEvaluating && lives > 0 &&
+  <p className="gp-stage-note" data-testid="beginner-step">
+    {replaySameNotes ? 'Listen once more. Then try again.' : 'Step 1: Tap the red Find Note button.'}
+  </p>}
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
  onClick={playScale} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && scaleReplays<=0)}>
  ▶ Play Scale {mode === 'game' && !isHomeworkSession && <span>({scaleReplays})</span>}
  </button>
- <button className={`gp-abtn gp-abtn-find ${findReplays<=0?'depleted':''}`}
- onClick={findNote} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && findReplays<=0)}>
- ♪ {mode === 'academic' ? 'Hear the model' : 'Find Note'} {mode === 'game' && !isHomeworkSession && <span>({findReplays})</span>}
+ <div className="gp-find-wrap">
+ {mode === 'game' && !isPlaying && !heard && !isEvaluating && lives > 0 && findReplays > 0 &&
+  <span className="gp-guide-arrow" aria-hidden="true" data-testid="start-arrow">↓</span>}
+ <button data-testid="find-note-action" className={`gp-abtn gp-abtn-find ${findReplays<=0?'depleted':''}`}
+  onClick={findNote} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && findReplays<=0)}>
+  ♪ {mode === 'academic' ? 'Hear the model' : replaySameNotes || heard ? 'Replay notes' : 'Find Note'}
+  {mode === 'game' && !isHomeworkSession && <span>({findReplays})</span>}
  </button>
+ </div>
  </div>
 
  {isHomeworkSession && singItPhase && (
@@ -1307,6 +1321,11 @@ function FindTheNoteGame({ previewOnly = false }) {
  </div>
  </div>
 
+ {mode === 'game' && heard && !isPlaying && !isEvaluating && lives > 0 &&
+  <div className="gp-keyboard-cue" data-testid="keyboard-cue">
+   <span className="gp-guide-arrow" aria-hidden="true">↓</span>
+   <span>Step 2: Tap the piano. {noteCount > 1 ? `Note ${answerRef.current.length+1} of ${noteCount}` : 'Match the sound!'}</span>
+  </div>}
  <div className="gp-piano-wrap">
  <Piano
  keys={keys}
