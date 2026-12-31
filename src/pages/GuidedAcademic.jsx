@@ -8,8 +8,11 @@ export default function GuidedAcademic() {
   const { hash } = useLocation()
   const lane = Object.hasOwn(lanes, hash) ? hash : '#pitch'
   const rhythm = lane === '#rhythm'
-  // Legacy links must open the song in the EXISTING Find the Note Academic game.
-  if (lane === '#pitch' || lane === '#melody') return <Navigate to="/game?mode=academic&song=silent-night-c" replace />
+  // General pitch/bass ear training starts from C major for everybody.
+  // A song-specific class route requires an authenticated assigned curriculum;
+  // the URL alone must never substitute a student's music.
+  if (lane === '#pitch' || lane === '#bass') return <Navigate to="/game?mode=academic" replace />
+  if (lane === '#melody') return <Navigate to="/homework" replace />
   return (
     <main className="rr-current">
       <nav aria-label="Practice navigation">
