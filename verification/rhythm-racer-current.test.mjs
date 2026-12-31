@@ -123,6 +123,7 @@ test('anonymous reviewer gets only clean C-major Academic on exact preview host'
   assert.ok(app.includes('<ProtectedRoute><GamePage /></ProtectedRoute>'))
   assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
   assert.ok(game.includes('disabled={previewOnly || isHomeworkSession'))
+  assert.ok(game.includes('[data-netlify-deploy-id], iframe[title="Netlify Drawer"] { pointer-events: none !important; }'))
   assert.ok(login.includes('Try Find the Note · C-major ear training'))
   assert.ok(!login.includes('Review Find the Note · Silent Night'))
 })
