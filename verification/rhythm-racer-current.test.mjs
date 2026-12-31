@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { isIndependentNotePractice, canReviewSilentNightWithoutLogin } from '../src/game/findTheNote/academicAccess.js'
+import { isIndependentNotePractice, canReviewCmajorWithoutLogin } from '../src/game/findTheNote/academicAccess.js'
 import { canOpenRhythmGame, rhythmPlayerUrl } from '../src/game/rhythmRacer/currentRelease.js'
 
 import { rhythmHomeworkCards, rhythmHomeworkCardForRoute } from '../src/game/rhythmRacer/homeworkCards.js'
@@ -51,27 +51,24 @@ test('the school edition and legacy bookmark open guided practice and retain the
   assert.ok(redirects.startsWith('/games/rhythm-racer/progressive-notation-v0.9.html  ' + rhythmPlayerUrl + '  302!'))
 })
 
-test('a free Academic model cannot replace a student assignment or a different key', () => {
-  for (const q of ['', '?mode=game', '?mode=academic']) assert.equal(isIndependentNotePractice(q), true)
-  for (const q of ['?assignment_id=lesson', '?mode=academic&key=C%23', '?studentId=example',
-    '?mode=academic&mode=game', '?mode=academic&concept=other', '?key=D', '?mode=anything']) {
-    assert.equal(isIndependentNotePractice(q), false, q)
-  }
-  assert.equal(isIndependentNotePractice('?mode=academic', '#assignment'), false)
-  for (const q of ['?mode=academic&song=silent-night-c',
-                   '?song=silent-night-c&mode=academic']) {
+
+test('new users get clean, independent C-major training, never another student’s song', () => {
+  for (const q of ['', '?mode=game', '?mode=academic'])
     assert.equal(isIndependentNotePractice(q), true, q)
-  }
-  for (const q of ['?mode=game&song=silent-night-c',
-                   '?mode=academic&song=silent-night-c&assignment_id=other-student',
-                   '?mode=academic&song=silent-night-c&key=C%23',
-                   '?mode=academic&song=unknown', '?song=silent-night-c',
-                   '?mode=academic&mode=academic&song=silent-night-c']) {
-    assert.equal(isIndependentNotePractice(q), false, q)
-  }
+  for (const q of [
+    '?assignment_id=lesson', '?mode=academic&key=C%23', '?studentId=example',
+    '?mode=academic&mode=game', '?mode=academic&concept=other',
+    '?key=D', '?mode=anything', '?mode=academic&song=silent-night-c',
+    '?song=silent-night-c&mode=academic', '?mode=game&song=silent-night-c',
+    '?mode=academic&song=silent-night-c&assignment_id=other-student',
+    '?mode=academic&song=silent-night-c&key=C%23',
+    '?mode=academic&song=unknown', '?song=silent-night-c',
+    '?mode=academic&mode=academic&song=silent-night-c'
+  ]) assert.equal(isIndependentNotePractice(q), false, q)
+  assert.equal(isIndependentNotePractice('?mode=academic', '#assignment'), false)
 })
 
-test('Silent Night uses exactly the approved chart melody inside Find the Note Academic, not another game', () => {
+test('approved Silent Night melody stays in assigned curriculum source, not new-user controls', () => {
   const lesson = JSON.parse(readFileSync(new URL('../src/game/silentNightAcademic/lesson.json', import.meta.url), 'utf8'))
   const source = lesson.findTheNoteAcademic
   assert.equal(source.engine, 'FindTheNote')
@@ -92,38 +89,39 @@ test('Silent Night uses exactly the approved chart melody inside Find the Note A
   assert.ok(game.includes('const academicTarget = activeSongPart ? activeSongPart.noteIndices : academicMystery'))
   assert.ok(game.includes('playTone(NOTE_FREQS[ni], 0.5)'))
   assert.ok(game.includes('songMode={isSongAcademic}'))
+  assert.ok(game.includes("const academicSong = ''"))
+  assert.ok(game.includes('useState(() => [0])'))
+  assert.ok(game.includes("urlMode === 'game' && !previewOnly ? 'game' : 'academic'"))
   assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
+  assert.ok(!game.includes('setAcademicSong('))
+  assert.ok(!game.includes("searchParams.get('song')"))
+  assert.ok(!game.includes('<option value={SILENT_NIGHT_SONG}>'))
   assert.ok(!game.includes('href="/academic-practice#pitch"'))
 })
 
-test('anonymous review is limited to the PR-14 Find the Note Academic melody, not a student account or Game Mode', () => {
+test('anonymous reviewer gets only clean C-major Academic on exact preview host', () => {
   const host = 'deploy-preview-14--school-of-motesart.netlify.app'
-  for (const search of [
-    '?mode=academic&song=silent-night-c',
-    '?song=silent-night-c&mode=academic',
-  ]) assert.equal(canReviewSilentNightWithoutLogin(host, search), true, search)
-  for (const search of [
-    '', '?mode=game', '?mode=academic', '?song=silent-night-c',
-    '?mode=game&song=silent-night-c',
-    '?mode=academic&song=silent-night-c&assignment_id=rec00000000000001',
-    '?mode=academic&song=silent-night-c&key=C%23',
-    '?mode=academic&song=unknown',
-    '?mode=academic&mode=academic&song=silent-night-c',
-    '?mode=academic&song=silent-night-c#homework',
-  ]) assert.equal(canReviewSilentNightWithoutLogin(host, search), false, search)
-  for (const productionOrImpostor of [
+  assert.equal(canReviewCmajorWithoutLogin(host, '?mode=academic'), true)
+  for (const query of [
+    '', '?mode=game', '?mode=academic&song=silent-night-c',
+    '?mode=academic&assignment_id=rec00000000000001',
+    '?mode=academic&key=C%23', '?mode=academic&studentId=example',
+    '?mode=academic&mode=academic', '?mode=academic&song=unknown',
+    '?song=silent-night-c', '?mode=anything'
+  ]) assert.equal(canReviewCmajorWithoutLogin(host, query), false, query)
+  for (const impostor of [
     'school-of-motesart.netlify.app', 'deploy-preview-15--school-of-motesart.netlify.app',
-    'school-of-motesart.netlify.app.evil.test', 'localhost',
-  ]) assert.equal(canReviewSilentNightWithoutLogin(productionOrImpostor,
-      '?mode=academic&song=silent-night-c'), false, productionOrImpostor)
-  assert.equal(canReviewSilentNightWithoutLogin(host,
-      '?mode=academic&song=silent-night-c', '#assignment'), false)
+    'deploy-preview-14--school-of-motesart.netlify.app.evil.test', 'localhost',
+  ]) assert.equal(canReviewCmajorWithoutLogin(impostor, '?mode=academic'), false, impostor)
+  assert.equal(canReviewCmajorWithoutLogin(host, '?mode=academic', '#assignment'), false)
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   const game = readFileSync(new URL('../src/pages/GamePage.jsx', import.meta.url), 'utf8')
   const login = readFileSync(new URL('../src/pages/Login.jsx', import.meta.url), 'utf8')
-  assert.ok(app.includes('canReviewSilentNightWithoutLogin(window.location.hostname, search, hash)'))
+  assert.ok(app.includes('canReviewCmajorWithoutLogin(window.location.hostname, search, hash)'))
   assert.ok(app.includes('<Route path="/game" element={<FindTheNoteRoute />} />'))
-  assert.ok(game.includes('if (previewOnly || sessionLogged || mode === \'academic\') return'))
+  assert.ok(app.includes('<ProtectedRoute><GamePage /></ProtectedRoute>'))
+  assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
   assert.ok(game.includes('disabled={previewOnly || isHomeworkSession'))
-  assert.ok(login.includes('Review Find the Note · Silent Night in C'))
+  assert.ok(login.includes('Try Find the Note · C-major ear training'))
+  assert.ok(!login.includes('Review Find the Note · Silent Night'))
 })
