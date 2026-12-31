@@ -283,9 +283,23 @@ const css = `
 .gp-abtn{flex:1;padding:12px;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
 .gp-abtn:hover{transform:scale(.98)}
 .gp-abtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.gp-abtn-scale{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 4px 12px rgba(239,68,68,.3)}
-.gp-abtn-find{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.3)}
+.gp-abtn-scale{background:linear-gradient(135deg,#475569,#334155);color:#fff;box-shadow:0 4px 12px rgba(71,85,105,.3)}
+.gp-abtn-find{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 4px 16px rgba(239,68,68,.4)}
 .gp-abtn-find.depleted{background:linear-gradient(135deg,#4b5563,#374151);box-shadow:none}
+.gp-find-wrap{flex:1;min-width:0;position:relative;display:flex}
+.gp-find-wrap .gp-abtn{width:100%}
+.gp-guide-arrow{position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-size:27px;line-height:1;color:#fef08a;text-shadow:0 2px 6px #0f172a;pointer-events:none;animation:ftnBounce .8s ease-in-out infinite alternate}
+@keyframes ftnBounce{from{transform:translate(-50%,-6px)}to{transform:translate(-50%,7px)}}
+.gp-stage-note{font-size:14px;font-weight:800;text-align:center;color:#f8fafc;margin:0 auto;padding:5px 10px}
+.gp-keyboard-cue{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 6px;color:#fef08a;font-size:15px;font-weight:800}
+.gp-keyboard-cue .gp-guide-arrow{position:relative;top:auto;left:auto;display:inline-block;transform:none;animation:ftnKeyBounce .8s ease-in-out infinite alternate}
+@keyframes ftnKeyBounce{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+.gp-note-result{width:min(100%,540px);border-radius:16px;padding:16px 18px;margin:3px auto 0;text-align:center;border:2px solid transparent;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.gp-note-result.correct{background:rgba(22,163,74,.25);border-color:#4ade80}
+.gp-note-result.wrong{background:rgba(190,24,93,.16);border-color:#fb7185}
+.gp-note-result h2{color:#fff;margin:0;font-size:clamp(26px,7vw,40px);font-weight:900;line-height:1.2}
+.gp-note-result p{color:#f8fafc;font-size:15px;font-weight:650;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.gp-guide-arrow{animation:none!important}}
 .gp-mode-row{display:flex;gap:8px;width:100%;max-width:384px}
 .gp-mbtn{flex:1;padding:8px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
 .gp-mbtn-off{background:rgba(55,65,81,.8);color:#9ca3af}
@@ -401,6 +415,12 @@ function FindTheNoteGame({ previewOnly = false }) {
 
  // Game state
  const [answers, setAnswers] = useState([])
+ // Record taps synchronously. Fast Level-2+ inputs must not overwrite the first
+ // input before React has rendered the following state change.
+ const answerRef = useRef([])
+ const [gameFeedback, setGameFeedback] = useState(null)
+ const [replaySameNotes, setReplaySameNotes] = useState(false)
+ const clearAnswers = () => { answerRef.current = []; setAnswers([]) }
  const [litNote, setLitNote] = useState(null)
  const [noteStates, setNoteStates] = useState({})
  const [pressed, setPressed] = useState(null)
@@ -607,9 +627,10 @@ function FindTheNoteGame({ previewOnly = false }) {
  }, [])
 
  const playScale = () => {
+  if (mode === 'game') { clearAnswers(); setGameFeedback(null) }
  if (mode === 'academic') {
    if (playingRef.current) return
-   setAnswers([])
+   clearAnswers()
    setAcademicFeedback([])
    setAcademicTurn('scale')
    playSequence([0,1,2,3,4,5,6,7], () => setAcademicTurn('ready'))
@@ -631,9 +652,10 @@ function FindTheNoteGame({ previewOnly = false }) {
  }
 
  const findNote = () => {
+  if (mode === 'game') { clearAnswers(); setGameFeedback(null); setNoteStates({}); setReplaySameNotes(false); setHeard(false) }
  if (mode === 'academic') {
    if (playingRef.current || academicTurn === 'listening' || !academicTarget.length) return
-   setAnswers([])
+   clearAnswers()
    setAcademicFeedback([])
    setAcademicTurn('listening')
    cue('listen', () => playSequenceHidden(academicTarget, () => { setAcademicTurn('playing'); cue('turn') }))
@@ -672,10 +694,11 @@ function FindTheNoteGame({ previewOnly = false }) {
  setShowLevelUp(false)
  setLevel(pendingLevel)
  setLevelProgress(0)
- setAnswers([])
+ clearAnswers()
  setNoteStates({})
  setLitNote(null)
  setStreak(0)
+ setGameFeedback(null); setReplaySameNotes(false)
  }
 
  // Key press
@@ -693,7 +716,9 @@ function FindTheNoteGame({ previewOnly = false }) {
  playTone(NOTE_FREQS[noteIdx], 0.4)
  if (mode === 'game' && !heard) return
 
- const next = [...answers, mode === 'academic' ? noteIdx : scaleNote]
+ const next = [...answerRef.current, mode === 'academic' ? noteIdx : scaleNote]
+ if (next.length > (mode === 'academic' ? academicTarget.length : noteCount)) return
+ answerRef.current = next
  setAnswers(next)
  if (mode === 'academic') {
    if (next.length === academicTarget.length) {
@@ -705,10 +730,24 @@ function FindTheNoteGame({ previewOnly = false }) {
    return
  }
 
+ if (next.length < noteCount) {
+  const noteWasRight = next[next.length-1] === mystery[next.length-1]
+  setGameFeedback({kind:noteWasRight ? 'correct' : 'wrong',complete:false,
+   title:noteWasRight ? 'CORRECT NOTE!' : 'KEEP LISTENING',
+   detail:noteWasRight ? `Note ${next.length} of ${noteCount} is right. Play the next note.`
+    : `Note ${next.length} was different. Finish the pattern and listen again.`})
+ }
  if (next.length >= noteCount) {
  setIsEvaluating(true)
  sessionRef.current.attempts++
  const allCorrect = next.every((n, i) => n === mystery[i])
+ const correctNotes = next.filter((n, i) => n === mystery[i]).length
+ setGameFeedback({kind:allCorrect ? 'correct' : 'wrong',complete:true,
+  title:allCorrect ? 'CORRECT!' : 'TRY AGAIN',
+  detail:allCorrect ? (noteCount === 1 ? 'You found the note! Tap Find Note for the next one.'
+    : `You found all ${noteCount} notes! Tap Find Note for the next pattern.`)
+   : `You got ${correctNotes} of ${noteCount} notes right. Tap Replay notes to hear the SAME pattern again.`})
+ setReplaySameNotes(!allCorrect)
  const newStates = {}
  // For each note in the answer, show feedback on the staff
  next.forEach((n, i) => {
@@ -779,12 +818,13 @@ function FindTheNoteGame({ previewOnly = false }) {
  }
 
  setTimeout(() => {
- setAnswers([])
+ clearAnswers()
  setNoteStates({})
- // Always generate new mystery whether correct or wrong
+ // A wrong answer replays the SAME notes; a correct answer starts new notes.
  setIsEvaluating(false)
- // Each correct answer makes the next notes more random.
- const seq = pickGameNotes(noteCount, Math.min(CORRECT_TO_LEVELUP - 1, levelProgress + (allCorrect ? 1 : 0)), mystery)
+ const seq = allCorrect
+  ? pickGameNotes(noteCount, Math.min(CORRECT_TO_LEVELUP - 1, levelProgress + 1), mystery)
+  : [...mystery]
  setMystery(seq)
  setHeard(false)
  setTargetNoteNumber(seq[0] + 1)
@@ -797,18 +837,19 @@ function FindTheNoteGame({ previewOnly = false }) {
  const resetGame = () => {
  if (mode === 'academic') {
    if (isPlaying || academicTurn === 'listening') return
-   setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
+   clearAnswers(); setAcademicFeedback([]); setAcademicTurn('ready')
    if (isSongAcademic) setSongPartIndex(0)
    else setAcademicMystery([0]) // Fresh C-major tonic, one note; no inherited learner progress.
    setLabelMode('abc')
    return
  }
  setLevel(1)
- setAnswers([]); setNoteStates({}); setLitNote(null)
+ clearAnswers(); setNoteStates({}); setLitNote(null)
  setScaleReplays(getMaxScaleReplays(1)); setFindReplays(getMaxFindReplays())
  setStreak(0); setLives(3)
  setLevelProgress(0)
  setSessionLogged(false); setSessionPoints(0)
+ setGameFeedback(null); setReplaySameNotes(false)
  sessionRef.current = {
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
  startTime: Date.now(), bestStreak: 0, currentStreak: 0,
@@ -860,7 +901,7 @@ function FindTheNoteGame({ previewOnly = false }) {
   } else if (!correct) {
    pendingLevelUpRef.current = false
    setLevelProgress(0)
-   setAnswers([])
+   clearAnswers()
    setTimeout(() => setNameItPhase(false), 1200)
   }
  }
@@ -1017,7 +1058,7 @@ function FindTheNoteGame({ previewOnly = false }) {
    {isSongAcademic
     ? <p style={{margin:'8px 0',color:'#e9d5ff'}}>Silent Night · part {songPartIndex+1} of {silentNightParts.length} · phrase {activeSongPart?.phrase} of 6</p>
     : <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn==='listening'}
-      onChange={e=>{setAcademicMystery(generateMystery(Number(e.target.value),[]));setAnswers([]);setAcademicFeedback([]);setAcademicTurn('ready')}}>
+      onChange={e=>{setAcademicMystery(generateMystery(Number(e.target.value),[]));clearAnswers();setAcademicFeedback([]);setAcademicTurn('ready')}}>
       {[1,2,4].map(n=><option key={n} value={n}>{n}</option>)}
      </select></label>}
    <label style={{display:'block'}}><input type="checkbox" checked={academicVoice}
@@ -1037,7 +1078,7 @@ function FindTheNoteGame({ previewOnly = false }) {
    {academicTurn==='correct'&&<button type="button" onClick={()=>{
      if(isSongAcademic)setSongPartIndex(i=>i+1<silentNightParts.length?i+1:0)
      else setAcademicMystery(generateMystery(academicMystery.length,academicMystery))
-     setAnswers([]);setAcademicFeedback([]);setAcademicTurn('ready')
+     clearAnswers();setAcademicFeedback([]);setAcademicTurn('ready')
    }}>{isSongAcademic?(songPartIndex===silentNightParts.length-1?'Review the melody again':'Next melody part'):'Next note model'}</button>}
    {isSongAcademic
      ? <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>46 melody notes · C = 1 · ′ is the upper octave. Practice only; no homework result is submitted yet.</p>
@@ -1232,10 +1273,10 @@ function FindTheNoteGame({ previewOnly = false }) {
  {/* Mode toggle: only a learner with a curriculum has a second mode */}
  {hasCurriculum && <div className="gp-mode-row">
  <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} disabled={isPlaying || isEvaluating} onClick={() => {
-   if (mode !== 'academic') { setAnswers([]); setAcademicTurn('ready'); setAcademicFeedback([]) }
+   if (mode !== 'academic') { clearAnswers(); setAcademicTurn('ready'); setAcademicFeedback([]) }
    setMode('academic')
  }}> Academic</button>
- <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>Game</button>
+ <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); clearAnswers(); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>Game</button>
  </div>}
  {isHomeworkSession && (
  <div style={{fontSize:11,color:'rgba(255,255,255,.4)',textAlign:'center',marginTop:4}}>
