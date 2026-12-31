@@ -60,15 +60,16 @@ def catalog():
             guard = (ROOT / "src/game/findTheNote/academicAccess.js").read_text()
             game_source = (ROOT / "src/pages/GamePage.jsx").read_text()
             require('<Route path="/game" element={<FindTheNoteRoute />} />' in router
-                    and 'canReviewSilentNightWithoutLogin(window.location.hostname, search, hash)' in router
+                    and 'canReviewCmajorWithoutLogin(window.location.hostname, search, hash)' in router
                     and '<ProtectedRoute><GamePage /></ProtectedRoute>' in router,
                     "Find the Note preview must retain protected production routing")
             require("hostname !== 'deploy-preview-14--school-of-motesart.netlify.app'" in guard
-                    and "params.get('mode') === 'academic'" in guard
-                    and "params.get('song') === 'silent-night-c'" in guard
+                    and "entries[0][0] === 'mode'" in guard
+                    and "entries[0][1] === 'academic'" in guard
+                    and "const academicSong = ''" in game_source
                     and "if (previewOnly || sessionLogged || mode === 'academic') return" in game_source
                     and 'disabled={previewOnly || isHomeworkSession' in game_source,
-                    "Find the Note preview must be host-bound, ungraded, and unable to save")
+                    "Find the Note new-person preview must be host-bound, C-major-only, ungraded, and unable to save")
         else:
             require(direct_route, "Wrong game route for " + game["title"])
         require(f"navigate('{game['route']}')" in dashboard and (ROOT / game["source"]).is_file(), "Missing dashboard launch or source")
