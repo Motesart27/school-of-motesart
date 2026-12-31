@@ -91,6 +91,7 @@ test('approved Silent Night melody stays in assigned curriculum source, not new-
   assert.ok(game.includes('songMode={isSongAcademic}'))
   assert.ok(game.includes("const academicSong = ''"))
   assert.ok(game.includes('useState(() => [0])'))
+  assert.ok(game.includes('else setAcademicMystery([0])'))
   assert.ok(game.includes("urlMode === 'game' && !previewOnly ? 'game' : 'academic'"))
   assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
   assert.ok(!game.includes('setAcademicSong('))
