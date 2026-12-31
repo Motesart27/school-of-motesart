@@ -388,7 +388,7 @@ function FindTheNoteGame({ previewOnly = false }) {
    : urlConcept ? urlConcept.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
    : 'This Concept'
  const completeAssignment = (id) => { console.log('[SOM] Assignment complete:', id) }
- const storedUser = JSON.parse(localStorage.getItem('som_user') || '{}')
+ const storedUser = previewOnly ? { name: 'New learner' } : (() => { try { return JSON.parse(localStorage.getItem('som_user') || '{}') } catch { return {} } })()
 
  // Level lives in state so UI updates when it changes
  const [level, setLevel] = useState(1)
@@ -408,12 +408,17 @@ function FindTheNoteGame({ previewOnly = false }) {
  const [scaleReplays, setScaleReplays] = useState(2)
  const [findReplays, setFindReplays] = useState(2)
  const [mystery, setMystery] = useState([])
- const [mode, setMode] = useState(urlMode === 'academic' ? 'academic' : 'game')
- const [academicSong, setAcademicSong] = useState(urlMode === 'academic' && searchParams.get('song')===SILENT_NIGHT_SONG ? SILENT_NIGHT_SONG : '')
+ // New learners begin with C-major ear training. Game Mode remains available
+ // for explicit ?mode=game and through the existing in-app Game toggle.
+ const [mode, setMode] = useState(urlMode === 'game' && !previewOnly ? 'game' : 'academic')
+ // Personalized song selection is teacher-assignment data, not a global
+ // selector or an unverified URL. This stays disabled until the authenticated
+ // assignment/readback contract is accepted for the enrolled learner.
+ const academicSong = ''
  const [songPartIndex, setSongPartIndex] = useState(0)
  const [academicTurn, setAcademicTurn] = useState('ready')
  const [academicFeedback, setAcademicFeedback] = useState([])
- const [academicMystery, setAcademicMystery] = useState(() => generateMystery(1, []))
+ const [academicMystery, setAcademicMystery] = useState(() => [0]) // Start with tonic C4 (degree 1).
  const isSongAcademic = mode==='academic' && academicSong===SILENT_NIGHT_SONG
  const activeSongPart = isSongAcademic ? silentNightParts[songPartIndex] : null
  const academicTarget = activeSongPart ? activeSongPart.noteIndices : academicMystery
@@ -983,14 +988,11 @@ function FindTheNoteGame({ previewOnly = false }) {
 
  {mode === 'academic' && (
   <section aria-label="Academic ear training" style={{width:'100%',maxWidth:440,textAlign:'center',padding:'8px 12px'}}>
-   <label>Academic exercise <select value={academicSong} disabled={isPlaying || academicTurn==='listening'}
-    onChange={e=>{
-     setAcademicSong(e.target.value===SILENT_NIGHT_SONG?SILENT_NIGHT_SONG:'')
-     setSongPartIndex(0);setAnswers([]);setAcademicFeedback([]);setAcademicTurn('ready')
-    }}>
-     <option value="">C major ear training</option>
-     <option value={SILENT_NIGHT_SONG}>Silent Night in C · melody</option>
-   </select></label>
+   {!isSongAcademic && <div style={{textAlign:'left',padding:'8px 10px',marginBottom:8,borderRadius:8,background:'rgba(15,118,110,.12)',border:'1px solid rgba(20,184,166,.27)'}}>
+     <strong style={{color:'#99f6e4'}}>Start here · C-major ear training</strong>
+     <p style={{margin:'6px 0 0'}}>1. Hear the C scale: C · D · E · F · G · A · B · C. 2. Hear a note. 3. Find it on the piano by ear. 4. Check feedback, listen again if needed, then try two and four notes.</p>
+     <p style={{margin:'6px 0 0',fontSize:12,color:'#a5b4fc'}}>Begin with one note: tonic C. A new learner has no song or class homework assigned.</p>
+   </div>}
    {isSongAcademic
     ? <p style={{margin:'8px 0',color:'#e9d5ff'}}>Silent Night · part {songPartIndex+1} of {silentNightParts.length} · phrase {activeSongPart?.phrase} of 6</p>
     : <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn==='listening'}
@@ -1018,7 +1020,7 @@ function FindTheNoteGame({ previewOnly = false }) {
    }}>{isSongAcademic?(songPartIndex===silentNightParts.length-1?'Review the melody again':'Next melody part'):'Next note model'}</button>}
    {isSongAcademic
      ? <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>46 melody notes · C = 1 · ′ is the upper octave. Practice only; no homework result is submitted yet.</p>
-     : <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>Choose Silent Night in C to find the actual melody notes, not random scale notes.</p>}
+     : <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>C major (1=C). Learn the scale, recognize notes by ear, and build from one note to short patterns. Class music appears only through verified teacher assignments.</p>}
   </section>
  )}
  {previewOnly && <div role="status" style={{maxWidth:440,textAlign:'center',fontSize:12,color:'#c4b5fd',padding:'6px 12px'}}>
@@ -1269,7 +1271,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  <div className="gp-footer">
  <button className="gp-fbtn gp-fbtn-dash" onClick={()=>navigate('/')}> Dashboard</button>
  <button className="gp-fbtn gp-fbtn-gray" onClick={resetGame}>Reset</button>
- <button className="gp-fbtn gp-fbtn-gray" onClick={()=>{if (mode === 'academic') { navigate('/games'); return } logSession();setShowGameOver(true)}}>{mode === 'academic' ? 'End practice' : 'End Game'}</button>
+ <button className="gp-fbtn gp-fbtn-gray" onClick={()=>{if (mode === 'academic') { navigate(previewOnly ? '/' : '/games'); return } logSession();setShowGameOver(true)}}>{mode === 'academic' ? 'End practice' : 'End Game'}</button>
  </div>
 
  {/* HOW TO PLAY MODAL */}
