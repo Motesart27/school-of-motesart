@@ -9,7 +9,7 @@ import ParentDashboard from './pages/ParentDashboard.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import AmbassadorDashboard from './pages/AmbassadorDashboard.jsx'
 import GamePage from './pages/GamePage.jsx'
-import { canReviewCmajorWithoutLogin } from './game/findTheNote/academicAccess.js'
+import { canPlayPreviewWithoutLogin } from './game/findTheNote/academicAccess.js'
 import GuidedAcademic from './pages/GuidedAcademic.jsx'
 import GamesDashboard from './pages/GamesDashboard.jsx'
 import HomeworkDashboard from './pages/HomeworkDashboard.jsx'
@@ -45,11 +45,11 @@ function ProtectedRoute({ children }) {
   return <ErrorBoundary>{children}<TamiGate /></ErrorBoundary>
 }
 
-// Existing Find the Note game: a new tester may review only ungraded C-major
-// Academic mode on the exact PR-14 preview host. All student data stays gated.
+// Existing Find the Note game: a new tester may play the unsaved game
+// on the exact PR-14 preview host. All student data stays gated.
 function FindTheNoteRoute() {
   const { search, hash } = useLocation()
-  const previewOnly = canReviewCmajorWithoutLogin(window.location.hostname, search, hash)
+  const previewOnly = canPlayPreviewWithoutLogin(window.location.hostname, search, hash)
   if (previewOnly) return <ErrorBoundary><GamePage previewOnly /></ErrorBoundary>
   return <ProtectedRoute><GamePage /></ProtectedRoute>
 }

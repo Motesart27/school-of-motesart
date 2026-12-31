@@ -1,6 +1,13 @@
 # SOM PROJECT BRAIN — HANDOFF
 Last Updated: May 23, 2026 | Bundle: index-DfXy9PFK.js
 
+## SESSION — Dec 31, 2026 · Find the Note back to simple play (draft PR #14, not merged)
+- Founder direction: very simple game, starts from the C scale, harder as notes become more random; Academic teaching only for learners with a curriculum.
+- /game now opens Game Mode for everyone. Academic and its toggle show only for an assigned curriculum session; those assignment links are still on hold, so nobody reaches Academic yet.
+- Files: GamePage.jsx (protected; changed at the Founder's request), findTheNote/gameNotes.js (new), findTheNote/academicAccess.js, App.jsx, Login.jsx, GuidedAcademic.jsx, som_game_release_sync.py, verification/*
+- Result: 15/15 node tests, game validator, build, phone and desktop browser playthroughs pass. No human test yet.
+- Next: one adult playtest; connect Academic to a verified curriculum assignment.
+
 ## TWO-LANE ARCHITECTURE (LOCKED)
 
 ### Lane 1 — Gate UI (proof / mastery / ownership)

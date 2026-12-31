@@ -128,14 +128,14 @@ export default function Login() {
           </div>
 
           {window.location.hostname === 'deploy-preview-14--school-of-motesart.netlify.app' && (
-            <a href="/game?mode=academic"
+            <a href="/game"
               style={{display:'block',marginTop:18,padding:'13px 18px',
                 borderRadius:12,textDecoration:'none',color:'#fff',
                 background:'rgba(20,184,166,.23)',border:'1px solid rgba(45,212,191,.6)',
                 fontWeight:700,textAlign:'center'}}>
-              Try Find the Note · C-major ear training
+              Play Find the Note
               <span style={{display:'block',fontSize:11,fontWeight:400,marginTop:4}}>
-                New learner · no account needed · no progress saved
+                No account needed · nothing is saved
               </span>
             </a>
           )}

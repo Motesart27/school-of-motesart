@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { isIndependentNotePractice, canReviewCmajorWithoutLogin } from '../src/game/findTheNote/academicAccess.js'
+import { isIndependentNotePractice, canPlayPreviewWithoutLogin } from '../src/game/findTheNote/academicAccess.js'
+import { pickGameNotes } from '../src/game/findTheNote/gameNotes.js'
 import { canOpenRhythmGame, rhythmPlayerUrl } from '../src/game/rhythmRacer/currentRelease.js'
 
 import { rhythmHomeworkCards, rhythmHomeworkCardForRoute } from '../src/game/rhythmRacer/homeworkCards.js'
@@ -52,7 +53,7 @@ test('the school edition and legacy bookmark open guided practice and retain the
 })
 
 
-test('new users get clean, independent C-major training, never another student’s song', () => {
+test('new users get the open game, never another student’s song', () => {
   for (const q of ['', '?mode=game', '?mode=academic'])
     assert.equal(isIndependentNotePractice(q), true, q)
   for (const q of [
@@ -92,7 +93,9 @@ test('approved Silent Night melody stays in assigned curriculum source, not new-
   assert.ok(game.includes("const academicSong = ''"))
   assert.ok(game.includes('useState(() => [0])'))
   assert.ok(game.includes('else setAcademicMystery([0])'))
-  assert.ok(game.includes("urlMode === 'game' && !previewOnly ? 'game' : 'academic'"))
+  assert.ok(game.includes('const hasCurriculum = isHomeworkSession && !previewOnly'))
+  assert.ok(game.includes("useState(hasCurriculum ? 'academic' : 'game')"))
+  assert.ok(game.includes('{hasCurriculum && <div className="gp-mode-row">'))
   assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
   assert.ok(!game.includes('setAcademicSong('))
   assert.ok(!game.includes("searchParams.get('song')"))
@@ -100,30 +103,47 @@ test('approved Silent Night melody stays in assigned curriculum source, not new-
   assert.ok(!game.includes('href="/academic-practice#pitch"'))
 })
 
-test('anonymous reviewer gets only clean C-major Academic on exact preview host', () => {
+test('anonymous tester gets only the unsaved simple game on exact preview host', () => {
   const host = 'deploy-preview-14--school-of-motesart.netlify.app'
-  assert.equal(canReviewCmajorWithoutLogin(host, '?mode=academic'), true)
+  assert.equal(canPlayPreviewWithoutLogin(host, ''), true)
+  for (const open of ['?mode=game', '?mode=academic'])
+    assert.equal(canPlayPreviewWithoutLogin(host, open), true, open)
   for (const query of [
-    '', '?mode=game', '?mode=academic&song=silent-night-c',
+    '?mode=academic&song=silent-night-c',
     '?mode=academic&assignment_id=rec00000000000001',
     '?mode=academic&key=C%23', '?mode=academic&studentId=example',
     '?mode=academic&mode=academic', '?mode=academic&song=unknown',
     '?song=silent-night-c', '?mode=anything'
-  ]) assert.equal(canReviewCmajorWithoutLogin(host, query), false, query)
+  ]) assert.equal(canPlayPreviewWithoutLogin(host, query), false, query)
   for (const impostor of [
     'school-of-motesart.netlify.app', 'deploy-preview-15--school-of-motesart.netlify.app',
     'deploy-preview-14--school-of-motesart.netlify.app.evil.test', 'localhost',
-  ]) assert.equal(canReviewCmajorWithoutLogin(impostor, '?mode=academic'), false, impostor)
-  assert.equal(canReviewCmajorWithoutLogin(host, '?mode=academic', '#assignment'), false)
+  ]) assert.equal(canPlayPreviewWithoutLogin(impostor, '?mode=academic'), false, impostor)
+  assert.equal(canPlayPreviewWithoutLogin(host, '?mode=academic', '#assignment'), false)
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   const game = readFileSync(new URL('../src/pages/GamePage.jsx', import.meta.url), 'utf8')
   const login = readFileSync(new URL('../src/pages/Login.jsx', import.meta.url), 'utf8')
-  assert.ok(app.includes('canReviewCmajorWithoutLogin(window.location.hostname, search, hash)'))
+  assert.ok(app.includes('canPlayPreviewWithoutLogin(window.location.hostname, search, hash)'))
   assert.ok(app.includes('<Route path="/game" element={<FindTheNoteRoute />} />'))
   assert.ok(app.includes('<ProtectedRoute><GamePage /></ProtectedRoute>'))
   assert.ok(game.includes("if (previewOnly || sessionLogged || mode === 'academic') return"))
-  assert.ok(game.includes('disabled={previewOnly || isHomeworkSession'))
   assert.ok(game.includes('[data-netlify-deploy-id], iframe[title="Netlify Drawer"] { pointer-events: none !important; }'))
-  assert.ok(login.includes('Try Find the Note · C-major ear training'))
+  assert.ok(login.includes('Play Find the Note'))
   assert.ok(!login.includes('Review Find the Note · Silent Night'))
+})
+
+test('game notes start on the C scale and get more random with each correct answer', () => {
+  assert.deepEqual(pickGameNotes(1, 0), [0])
+  assert.deepEqual(pickGameNotes(3, 0), [0, 1, 2])
+  const highest = (length, step) => Math.max(...Array.from({ length: 400 }, () => pickGameNotes(length, step)).flat())
+  assert.deepEqual([0, 1, 2, 3].map(step => highest(1, step)), [0, 2, 4, 7])
+  for (let i = 0; i < 200; i++) {
+    const run = pickGameNotes(3, 1)
+    assert.ok(run.every((note, at) => at === 0 || note === run[at - 1] + 1))
+    const mixed = pickGameNotes(5, 3)
+    assert.equal(new Set(mixed).size, 5)
+    assert.ok(mixed.every(note => note >= 0 && note <= 7))
+  }
+  assert.notDeepEqual(pickGameNotes(1, 3, [4]), [4])
+  assert.equal(pickGameNotes(12, 3).length, 12)
 })

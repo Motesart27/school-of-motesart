@@ -1,6 +1,7 @@
 // GAME / DIAGNOSTIC LAYER — /game
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { isIndependentNotePractice } from '../game/findTheNote/academicAccess.js'
+import { pickGameNotes } from '../game/findTheNote/gameNotes.js'
 import silentNightLesson from '../game/silentNightAcademic/lesson.json'
 import useIsMobile from '../hooks/useIsMobile.js'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -48,15 +49,15 @@ function getOctaveLabel(level) {
 
 // TAMI LEVEL UP MESSAGES 
 function getTamiLevelUpMsg(level) {
- if (level === 2) return "You found your first note! Your ear is waking up µ"
- if (level === 3) return "Two notes at once your memory is growing! § "
- if (level === 4) return "Three notes! You're building real pitch memory now ¯"
+ if (level === 2) return "You found your first note! Your ear is waking up 🎵"
+ if (level === 3) return "Two notes at once your memory is growing! 🧠"
+ if (level === 4) return "Three notes! You're building real pitch memory now 🎯"
  if (level === 5) return "Level 5! You're officially a music student now "
- if (level === 6) return "Six levels deep your ear is sharper than you think! ¨"
+ if (level === 6) return "Six levels deep your ear is sharper than you think! ✨"
  if (level === 7) return "Seven! TAMi is taking notes on your progress "
- if (level === 8) return "Eight notes incoming you're entering expert territory! ¥"
- if (level === 9) return "Almost at double digits! Your pitch memory is elite ¸"
- if (level === 10) return "LEVEL 10! Double digits TAMi is seriously impressed ¡"
+ if (level === 8) return "Eight notes incoming you're entering expert territory! 🔥"
+ if (level === 9) return "Almost at double digits! Your pitch memory is elite 🌟"
+ if (level === 10) return "LEVEL 10! Double digits TAMi is seriously impressed ⚡"
  if (level === 12) return "Level 12! Three octaves unlocked. You're a force "
  if (level >= 15) return "LEGENDARY status. TAMi bows to your ear training "
  return `Level ${level}! Keep climbing TAMi believes in you! `
@@ -215,11 +216,11 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode, songMode = 
 // STREAK CONFIG 
 function getStreakStyle(streak) {
  if (streak === 0) return { border:'#374151', bg:'rgba(55,65,81,.2)', color:'#6b7280', label:'', emoji:'' }
- if (streak < 3) return { border:'#f97316', bg:'rgba(249,115,22,.1)', color:'#fb923c', label:'Warming Up', emoji:'¥' }
- if (streak < 5) return { border:'#f97316', bg:'rgba(249,115,22,.12)', color:'#fb923c', label:'Warming Up!', emoji:'¥' }
- if (streak < 10) return { border:'#ef4444', bg:'rgba(239,68,68,.15)', color:'#fbbf24', label:'ON FIRE!', emoji:'¥' }
+ if (streak < 3) return { border:'#f97316', bg:'rgba(249,115,22,.1)', color:'#fb923c', label:'Warming Up', emoji:'🔥' }
+ if (streak < 5) return { border:'#f97316', bg:'rgba(249,115,22,.12)', color:'#fb923c', label:'Warming Up!', emoji:'🔥' }
+ if (streak < 10) return { border:'#ef4444', bg:'rgba(239,68,68,.15)', color:'#fbbf24', label:'ON FIRE!', emoji:'🔥' }
  if (streak < 15) return { border:'#fbbf24', bg:'rgba(251,191,36,.2)', color:'#fbbf24', label:'INFERNO!', emoji:'' }
- return { border:'#a855f7', bg:'rgba(168,85,247,.2)', color:'#e879f9', label:'LEGENDARY!', emoji:'¡' }
+ return { border:'#a855f7', bg:'rgba(168,85,247,.2)', color:'#e879f9', label:'LEGENDARY!', emoji:'⚡' }
 }
 
 // AUDIO 
@@ -370,7 +371,7 @@ export default function GamePage({ previewOnly = false }) {
      <h1>Find the Note homework</h1>
      <p>Open your assignment in Homework to confirm the exercise and key. This practice screen cannot verify the assigned settings or save this attempt for your teacher.</p>
      <Link to="/homework">Back to Homework</Link>
-     <Link to="/game?mode=academic" target="_blank" rel="noopener noreferrer">Open separate ear training</Link>
+     <Link to="/game" target="_blank" rel="noopener noreferrer">Play Find the Note</Link>
    </main>
  }
  return <FindTheNoteGame previewOnly={previewOnly} />
@@ -408,9 +409,11 @@ function FindTheNoteGame({ previewOnly = false }) {
  const [scaleReplays, setScaleReplays] = useState(2)
  const [findReplays, setFindReplays] = useState(2)
  const [mystery, setMystery] = useState([])
- // New learners begin with C-major ear training. Game Mode remains available
- // for explicit ?mode=game and through the existing in-app Game toggle.
- const [mode, setMode] = useState(urlMode === 'game' && !previewOnly ? 'game' : 'academic')
+ // Simple play is the default for everyone. Academic teaching opens only for a
+ // learner with an assigned curriculum; a URL alone never counts as one.
+ const hasCurriculum = isHomeworkSession && !previewOnly
+ const [mode, setMode] = useState(hasCurriculum ? 'academic' : 'game')
+ const [heard, setHeard] = useState(false) // Keys only count as answers once the notes have played.
  // Personalized song selection is teacher-assignment data, not a global
  // selector or an unverified URL. This stays disabled until the authenticated
  // assignment/readback contract is accepted for the enrolled learner.
@@ -546,8 +549,9 @@ function FindTheNoteGame({ previewOnly = false }) {
 
  // Generate mystery sequence whenever level or noteCount changes
  useEffect(() => {
- const seq = generateMystery(noteCount, mystery)
+ const seq = pickGameNotes(noteCount, 0, mystery)
  setMystery(seq)
+ setHeard(false)
  currentMysteryRef.current = seq
  setTargetNoteNumber(seq[0] + 1)
  setScaleReplays(getMaxScaleReplays(level))
@@ -621,7 +625,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  setTimeout(() => {
   currentMysteryRef.current = [...mystery]
   setTargetNoteNumber(mystery[0] + 1)
-  playSequenceHidden(mystery, () => {})
+  playSequenceHidden(mystery, () => setHeard(true))
  }, 600)
  })
  }
@@ -642,7 +646,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  // Hidden no lighting
  currentMysteryRef.current = [...mystery]
  setTargetNoteNumber(mystery[0] + 1)
- playSequenceHidden(mystery, () => {})
+ playSequenceHidden(mystery, () => setHeard(true))
  }
 
  const showToastMsg = (msg, color, bg, border) => {
@@ -653,13 +657,15 @@ function FindTheNoteGame({ previewOnly = false }) {
  // Advance to next level
  const doLevelUp = useCallback((currentLevel) => {
  const newLevel = currentLevel + 1
- // Save to localStorage
+ // Save to localStorage (never for a signed-out preview guest)
+ if (!previewOnly) {
  const user = JSON.parse(localStorage.getItem('som_user') || '{}')
  user.level = newLevel
  localStorage.setItem('som_user', JSON.stringify(user))
+ }
  setPendingLevel(newLevel)
  setShowLevelUp(true)
- }, [])
+ }, [previewOnly])
 
  // Dismiss level up and apply new level
  const dismissLevelUp = () => {
@@ -685,6 +691,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  setPressed(keyPos)
  setTimeout(() => setPressed(null), 180)
  playTone(NOTE_FREQS[noteIdx], 0.4)
+ if (mode === 'game' && !heard) return
 
  const next = [...answers, mode === 'academic' ? noteIdx : scaleNote]
  setAnswers(next)
@@ -747,13 +754,13 @@ function FindTheNoteGame({ previewOnly = false }) {
  })
 
  // Streak milestones
- if (newStreak === 3) showToastMsg('¥ TRIPLE! +50 pts', '#fb923c', 'rgba(249,115,22,.15)', 'rgba(249,115,22,.4)')
+ if (newStreak === 3) showToastMsg('🔥 TRIPLE! +50 pts', '#fb923c', 'rgba(249,115,22,.15)', 'rgba(249,115,22,.4)')
  if (newStreak === 5) {
- showToastMsg('¥ ON FIRE! Life recovered! ¤¸', '#ef4444', 'rgba(239,68,68,.15)', 'rgba(239,68,68,.4)')
+ showToastMsg('🔥 ON FIRE! Life recovered! ❤️', '#ef4444', 'rgba(239,68,68,.15)', 'rgba(239,68,68,.4)')
  if (mode === 'game') setLives(l => Math.min(l + 1, maxLives))
  }
  if (newStreak === 10) showToastMsg(' INFERNO! x2 multiplier!', '#fbbf24', 'rgba(251,191,36,.12)', 'rgba(251,191,36,.4)')
- if (newStreak === 15) showToastMsg('¡ LEGENDARY! TAMi is impressed!', '#e879f9', 'rgba(168,85,247,.15)', 'rgba(168,85,247,.5)')
+ if (newStreak === 15) showToastMsg('⚡ LEGENDARY! TAMi is impressed!', '#e879f9', 'rgba(168,85,247,.15)', 'rgba(168,85,247,.5)')
  } else {
  sessionRef.current.currentStreak = 0
  setStreak(0)
@@ -776,14 +783,16 @@ function FindTheNoteGame({ previewOnly = false }) {
  setNoteStates({})
  // Always generate new mystery whether correct or wrong
  setIsEvaluating(false)
- const seq = generateMystery(noteCount, mystery)
+ // Each correct answer makes the next notes more random.
+ const seq = pickGameNotes(noteCount, Math.min(CORRECT_TO_LEVELUP - 1, levelProgress + (allCorrect ? 1 : 0)), mystery)
  setMystery(seq)
+ setHeard(false)
  setTargetNoteNumber(seq[0] + 1)
  setScaleReplays(getMaxScaleReplays(level))
  setFindReplays(getMaxFindReplays())
  }, isHomeworkSession && allCorrect ? 4000 : 1600)
  }
- }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase])
+ }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase, heard, levelProgress])
 
  const resetGame = () => {
  if (mode === 'academic') {
@@ -805,8 +814,9 @@ function FindTheNoteGame({ previewOnly = false }) {
  startTime: Date.now(), bestStreak: 0, currentStreak: 0,
  }
  setIsEvaluating(false)
- const seq = generateMystery(1, mystery)
+ const seq = pickGameNotes(1, 0)
  setMystery(seq)
+ setHeard(false)
  setTargetNoteNumber(seq[0] + 1)
  }
 
@@ -863,7 +873,8 @@ function FindTheNoteGame({ previewOnly = false }) {
  return (
  <div className="gp"><style>{css}</style>
   {previewOnly && <style>{`/* Netlify's review toolbar must not intercept guest piano taps. */
-    [data-netlify-deploy-id], iframe[title="Netlify Drawer"] { pointer-events: none !important; }`}</style>}
+    [data-netlify-deploy-id], iframe[title="Netlify Drawer"] { pointer-events: none !important; }
+    iframe[title="Netlify Drawer"] { display: none !important; }`}</style>}
 
  {/* CONFETTI + LEVEL UP OVERLAY */}
  {showLevelUp && pendingLevel && (
@@ -893,7 +904,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  onClick={dismissLevelUp}
  style={{width:'100%',padding:14,border:'none',borderRadius:12,fontSize: mob ? 13 : 15,fontWeight:700,cursor:'pointer',background:'linear-gradient(135deg,#fbbf24,#f97316)',color:'#fff',boxShadow:'0 4px 16px rgba(251,191,36,.4)'}}
  >
- Let's Go! ¹
+ Let's Go!
  </button>
  </div>
  </div>
@@ -922,7 +933,7 @@ function FindTheNoteGame({ previewOnly = false }) {
   }
  </div>
  {mode === 'game'
- ? <div className="gp-lives">{Array.from({length:3}, (_,i) => i < lives ? '¤¸' : '¤')}</div>
+ ? <div className="gp-lives">{Array.from({length:Math.max(3,lives)}, (_,i) => i < lives ? '❤️' : '🖤')}</div>
  : <div style={{display:'flex',alignItems:'center',gap:6,padding:'4px 10px',borderRadius:8,background:'rgba(217,70,239,.1)',border:'1px solid rgba(217,70,239,.25)'}}>
     <span style={{fontSize:10,fontWeight:700,color:'#d946ef',textTransform:'uppercase',letterSpacing:'.05em'}}>Academic</span>
     {urlConcept && <span style={{fontSize:10,color:'rgba(255,255,255,.5)',fontWeight:500,marginLeft:4}}>{conceptDisplayName}</span>}
@@ -976,7 +987,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  )
  })}
  </div>
- <div className="gp-staff-hint">{isSongAcademic ? 'Silent Night melody · listen, then find these notes on the keyboard' : 'C Major Scale · Play Scale lights the notes · Find Note is audio only'}</div>
+ <div className="gp-staff-hint">{isSongAcademic ? 'Silent Night melody · listen, then find these notes on the keyboard' : 'C Major Scale'}</div>
  </div>
 
  {/* Title */}
@@ -988,6 +999,12 @@ function FindTheNoteGame({ previewOnly = false }) {
  <div style={{fontSize:13,color:'#64748b',marginTop:4}}>
  {mode === 'academic' ? (isSongAcademic ? 'Silent Night · Academic melody' : 'C major · independent ear training') : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
  </div>
+ {mode === 'game' && <div role="status" style={{fontSize:15,fontWeight:600,color:'#e2e8f0',marginTop:8}}>
+ {isEvaluating ? (Object.values(noteStates).includes('wrong') ? 'Not quite. Try the next one.' : 'You found it!')
+  : isPlaying ? 'Listen...'
+  : heard ? (noteCount === 1 ? 'Find that note on the piano' : 'Play those notes in order')
+  : 'Tap Find Note and listen'}
+ </div>}
  </div>
 
  {mode === 'academic' && (
@@ -1028,7 +1045,7 @@ function FindTheNoteGame({ previewOnly = false }) {
   </section>
  )}
  {previewOnly && <div role="status" style={{maxWidth:440,textAlign:'center',fontSize:12,color:'#c4b5fd',padding:'6px 12px'}}>
-    Review preview only · no sign-in required · no student data, game points, or homework completion is saved.
+    Preview · nothing is saved
   </div>}
  {/* Action buttons */}
  <div className="gp-action-row">
@@ -1212,14 +1229,14 @@ function FindTheNoteGame({ previewOnly = false }) {
   </div>
  )}
 
- {/* Mode toggle */}
- <div className="gp-mode-row">
+ {/* Mode toggle: only a learner with a curriculum has a second mode */}
+ {hasCurriculum && <div className="gp-mode-row">
  <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} disabled={isPlaying || isEvaluating} onClick={() => {
    if (mode !== 'academic') { setAnswers([]); setAcademicTurn('ready'); setAcademicFeedback([]) }
    setMode('academic')
  }}> Academic</button>
- <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
- </div>
+ <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>Game</button>
+ </div>}
  {isHomeworkSession && (
  <div style={{fontSize:11,color:'rgba(255,255,255,.4)',textAlign:'center',marginTop:4}}>
    Academic Mode — assigned by teacher
@@ -1283,13 +1300,13 @@ function FindTheNoteGame({ previewOnly = false }) {
  <div className="gp-modal-backdrop" onClick={()=>setShowHtp(false)}/>
  <div className="gp-modal gp-htp">
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
- <h2 style={{fontSize:22,fontWeight:700}}>µ How to Play</h2>
- <button style={{background:'none',border:'none',color:'#6b7280',fontSize:22,cursor:'pointer'}} onClick={()=>setShowHtp(false)}></button>
+ <h2 style={{fontSize:22,fontWeight:700}}>How to Play</h2>
+ <button style={{background:'none',border:'none',color:'#6b7280',fontSize:22,cursor:'pointer'}} aria-label="Close" onClick={()=>setShowHtp(false)}>✕</button>
  </div>
- {[['1','Play Scale','Listen to the C Major scale. The notes light up on the staff so you can follow along!'],
- ['2','Find Note','Listen to the mystery notes audio only, no lighting. Use your ear!'],
+ {[['1','Play Scale','Hear the C scale. The notes light up on the staff.'],
+ ['2','Find Note','Listen to the hidden note. No lights, just your ear.'],
  ['3','Tap the Answer','Tap the piano keys in the same order you heard them.'],
- ['4','Level Up','Get 4 correct answers to advance to the next level!'],
+ ['4','Level Up','Get 4 right to level up. Notes start in scale order, then get more random.'],
  ].map(([n,t,desc])=>(
  <div key={n} className="gp-htp-step">
  <div className="gp-htp-badge">{n}</div>
@@ -1297,11 +1314,11 @@ function FindTheNoteGame({ previewOnly = false }) {
  </div>
  ))}
  <div style={{padding:14,borderRadius:12,border:'1px solid rgba(239,68,68,.3)',background:'rgba(239,68,68,.08)',marginBottom:12}}>
- <h3 style={{fontWeight:700,marginBottom:8,fontSize:14,color:'#f87171'}}>¤¸ Lives</h3>
+ <h3 style={{fontWeight:700,marginBottom:8,fontSize:14,color:'#f87171'}}>❤️ Lives</h3>
  <p style={{fontSize:13,color:'#fca5a5',margin:0,lineHeight:1.5}}>Start with 3 lives. Wrong answers cost 1 life. Game over at 0! Get a 5-streak to recover a life (cap: 6).</p>
  </div>
  <button style={{width:'100%',padding:14,border:'none',borderRadius:12,fontSize: mob ? 13 : 15,fontWeight:700,cursor:'pointer',background:'linear-gradient(135deg,#3b82f6,#a855f7)',color:'#fff'}} onClick={()=>setShowHtp(false)}>
- Got it! Let's Play ¹
+ Got it! Let's Play
  </button>
  </div>
  </div>
@@ -1326,7 +1343,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  {!isHomeworkSession && (
  <div style={{padding:12,borderRadius:10,background:'rgba(234,179,8,.1)',border:'1px solid rgba(234,179,8,.3)',marginBottom:16}}>
  <div style={{fontSize:22,fontWeight:900,color:'#fbbf24'}}> {s.correct * 100 + s.bestStreak * 50} pts</div>
- <div style={{fontSize:11,color:'#92400e'}}>Logged to leaderboard</div>
+ {!previewOnly && <div style={{fontSize:11,color:'#92400e'}}>Logged to leaderboard</div>}
  </div>
  )}
  {/* Ear Training Meter */}
@@ -1357,21 +1374,21 @@ function FindTheNoteGame({ previewOnly = false }) {
  </div>
  <div style={{fontSize:12,color:'#94a3b8',lineHeight:1.6}}>
  {accuracy >= 80
- ? `Great session! Your ear is developing well. Keep the streak going! µ`
+ ? `Great session! Your ear is developing well. Keep the streak going! 🎵`
  : accuracy >= 50
- ? `Good effort! Focus on the interval between notes that pattern will help. TAMi is watching your progress! ¯`
- : `Keep practicing! Play Scale first, then really focus on each note before answering. You've got this! ª`
+ ? `Good effort! Focus on the interval between notes that pattern will help. TAMi is watching your progress! 🎯`
+ : `Keep practicing! Play Scale first, then really focus on each note before answering. You've got this! 💪`
  }
  </div>
- <div style={{marginTop:8}}>
+ {!previewOnly && <div style={{marginTop:8}}>
  <span className="gp-tami-tag" style={{background:'rgba(34,197,94,.2)',color:'#4ade80',border:'1px solid rgba(34,197,94,.3)'}}> WYL Saved</span>
  <span className="gp-tami-tag" style={{background:'rgba(59,130,246,.2)',color:'#60a5fa',border:'1px solid rgba(59,130,246,.3)'}}> DPM Updated</span>
  <span className="gp-tami-tag" style={{background:'rgba(234,179,8,.2)',color:'#fbbf24',border:'1px solid rgba(234,179,8,.3)'}}> Leaderboard</span>
- </div>
+ </div>}
  </div>
  <div className="gp-go-actions">
- <button className="gp-go-restart" onClick={()=>{setShowGameOver(false);resetGame()}}>® Play Again</button>
- <button className="gp-go-summary" onClick={()=>navigate('/session-summary')}> Summary</button>
+ <button className="gp-go-restart" onClick={()=>{setShowGameOver(false);resetGame()}}>Play Again</button>
+ {!previewOnly && <button className="gp-go-summary" onClick={()=>navigate('/session-summary')}> Summary</button>}
  </div>
  </div>
  </div>
