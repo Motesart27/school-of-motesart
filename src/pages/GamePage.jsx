@@ -584,12 +584,15 @@ function FindTheNoteGame({ previewOnly = false }) {
  // Play sequence WITH staff lighting (Play Scale)
  const playSequence = useCallback((noteIndices, onDone) => {
  if (playingRef.current) return
+ const generation = roundGenerationRef.current
  playingRef.current = true
  setIsPlaying(true)
  setLitNote(null)
  let i = 0
  const step = () => {
- if (!mounted.current) return
+ if (!mounted.current || generation !== roundGenerationRef.current) {
+  playingRef.current = false;setIsPlaying(false);setLitNote(null);return
+ }
  if (i >= noteIndices.length) {
  setLitNote(null)
  playingRef.current = false
@@ -609,11 +612,14 @@ function FindTheNoteGame({ previewOnly = false }) {
  // Play sequence WITHOUT staff lighting (Find Note hidden)
  const playSequenceHidden = useCallback((noteIndices, onDone) => {
  if (playingRef.current) return
+ const generation = roundGenerationRef.current
  playingRef.current = true
  setIsPlaying(true)
  let i = 0
  const step = () => {
- if (!mounted.current) return
+ if (!mounted.current || generation !== roundGenerationRef.current) {
+  playingRef.current = false;setIsPlaying(false);return
+ }
  if (i >= noteIndices.length) {
  playingRef.current = false
  setIsPlaying(false)
@@ -775,7 +781,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  }
 
  if (next.length < expected.length) {
-  const noteWasRight = next[next.length-1] === mystery[next.length-1]
+  const noteWasRight = next[next.length-1] === expected[next.length-1]
   setGameFeedback({kind:noteWasRight ? 'correct' : 'wrong',complete:false,
    title:noteWasRight ? 'CORRECT NOTE!' : 'KEEP LISTENING',
    detail:noteWasRight ? `Note ${next.length} of ${noteCount} is right. Play the next note.`
@@ -875,6 +881,10 @@ function FindTheNoteGame({ previewOnly = false }) {
  }, [answers, isPlaying, isEvaluating, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase, heard, lives, isHomeworkSession])
 
  const resetGame = () => {
+ // Cancel an in-flight note model and any pending next-level transition.
+ roundGenerationRef.current++
+ playingRef.current = false
+ setIsPlaying(false)
  if (mode === 'academic') {
    if (isPlaying || academicTurn === 'listening') return
    clearAnswers(); setAcademicFeedback([]); setAcademicTurn('ready')
@@ -890,12 +900,18 @@ function FindTheNoteGame({ previewOnly = false }) {
  setLevelProgress(0)
  setSessionLogged(false); setSessionPoints(0)
  setGameFeedback(null); setReplaySameNotes(false)
+ setPendingLevel(null);setShowLevelUp(false)
+ pendingLevelRef.current = null
+ pendingNextRef.current = false
+ roundPhaseRef.current = 'ready'
+ progressRef.current = 0
  sessionRef.current = {
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
  startTime: Date.now(), bestStreak: 0, currentStreak: 0,
  }
  setIsEvaluating(false)
  const seq = pickGameNotes(1, 0)
+ currentMysteryRef.current = [...seq]
  setMystery(seq)
  setHeard(false)
  setTargetNoteNumber(seq[0] + 1)
