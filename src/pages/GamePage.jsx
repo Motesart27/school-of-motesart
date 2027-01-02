@@ -748,21 +748,20 @@ function FindTheNoteGame({ previewOnly = false }) {
 
  // Key press
  const pressKey = useCallback((noteIdx, keyPos, scaleNote) => {
- if (isPlaying) return
+ if (playingRef.current || isPlaying) return
  if (isEvaluating) return
  if (isHomeworkSession && (singItPhase || nameItPhase)) return
  if (mode === 'academic' && academicTurn !== 'playing') return
- if (mode === 'game' && lives <= 0) return
+ if (mode === 'game' && (lives <= 0 || !heard || roundPhaseRef.current !== 'answering')) return
  if (!audioCtx || audioCtx.state === 'suspended') {
  audioCtx = new (window.AudioContext || window.webkitAudioContext)()
  }
  setPressed(keyPos)
  setTimeout(() => setPressed(null), 180)
  playTone(NOTE_FREQS[noteIdx], 0.4)
- if (mode === 'game' && !heard) return
-
+ const expected = mode === 'game' ? currentMysteryRef.current : academicTarget
  const next = [...answerRef.current, mode === 'academic' ? noteIdx : scaleNote]
- if (next.length > (mode === 'academic' ? academicTarget.length : noteCount)) return
+ if (next.length > expected.length) return
  answerRef.current = next
  setAnswers(next)
  if (mode === 'academic') {
@@ -775,18 +774,21 @@ function FindTheNoteGame({ previewOnly = false }) {
    return
  }
 
- if (next.length < noteCount) {
+ if (next.length < expected.length) {
   const noteWasRight = next[next.length-1] === mystery[next.length-1]
   setGameFeedback({kind:noteWasRight ? 'correct' : 'wrong',complete:false,
    title:noteWasRight ? 'CORRECT NOTE!' : 'KEEP LISTENING',
    detail:noteWasRight ? `Note ${next.length} of ${noteCount} is right. Play the next note.`
     : `Note ${next.length} was different. Finish the pattern and listen again.`})
  }
- if (next.length >= noteCount) {
- setIsEvaluating(true)
+ if (next.length >= expected.length) {
+ // The exact audio target is frozen until the player presses Find Note again.
+ roundPhaseRef.current = 'complete'
+ setHeard(false)
  sessionRef.current.attempts++
- const allCorrect = next.every((n, i) => n === mystery[i])
- const correctNotes = next.filter((n, i) => n === mystery[i]).length
+ const allCorrect = next.every((n, i) => n === expected[i])
+ pendingNextRef.current = allCorrect
+ const correctNotes = next.filter((n, i) => n === expected[i]).length
  setGameFeedback({kind:allCorrect ? 'correct' : 'wrong',complete:true,
   title:allCorrect ? 'CORRECT!' : 'TRY AGAIN',
   detail:allCorrect ? (noteCount === 1 ? 'You found the note! Tap Find Note for the next one.'
@@ -796,19 +798,19 @@ function FindTheNoteGame({ previewOnly = false }) {
  const newStates = {}
  // For each note in the answer, show feedback on the staff
  next.forEach((n, i) => {
- const isCorrect = n === mystery[i]
+ const isCorrect = n === expected[i]
  if (isCorrect) {
- newStates[mystery[i]] = 'correct'
+ newStates[expected[i]] = 'correct'
  } else {
  // Show red on the note the user actually played (not the expected one)
  newStates[n] = 'wrong'
- sessionRef.current.noteErrors[SCALE_NOTES[mystery[i]].name] =
- (sessionRef.current.noteErrors[SCALE_NOTES[mystery[i]].name] || 0) + 1
+ sessionRef.current.noteErrors[SCALE_NOTES[expected[i]].name] =
+ (sessionRef.current.noteErrors[SCALE_NOTES[expected[i]].name] || 0) + 1
  }
  })
  // If all correct, mark ALL mystery positions green
- if (next.every((n, i) => n === mystery[i])) {
- mystery.forEach(pos => { newStates[pos] = 'correct' })
+ if (next.every((n, i) => n === expected[i])) {
+ expected.forEach(pos => { newStates[pos] = 'correct' })
  }
  setNoteStates(newStates)
 
@@ -828,14 +830,18 @@ function FindTheNoteGame({ previewOnly = false }) {
  sessionRef.current.bestStreak = Math.max(sessionRef.current.bestStreak, newStreak)
  setStreak(newStreak)
 
- // Check level up
- setLevelProgress(prev => {
- const newProgress = prev + 1
- if (newProgress >= CORRECT_TO_LEVELUP && !pendingLevelUpRef.current) {
- setTimeout(() => doLevelUp(level), 1600)
+ // Unlock only after the fourth correct response, but display the new
+ // level on the learner's next deliberate Find Note action.
+ progressRef.current = Math.min(CORRECT_TO_LEVELUP, progressRef.current + 1)
+ setLevelProgress(progressRef.current)
+ if (progressRef.current >= CORRECT_TO_LEVELUP && !pendingLevelUpRef.current) {
+  if (!isHomeworkSession) {
+   pendingLevelRef.current = level + 1
+   setPendingLevel(level + 1)
+   showToastMsg(`Level ${level + 1} unlocked! Press Find Note to continue.`,
+    '#fef08a', 'rgba(30,41,59,.95)', 'rgba(234,179,8,.65)')
+  } else doLevelUp(level)
  }
- return newProgress
- })
 
  // Streak milestones
  if (newStreak === 3) showToastMsg('🔥 TRIPLE! +50 pts', '#fb923c', 'rgba(249,115,22,.15)', 'rgba(249,115,22,.4)')
@@ -862,22 +868,11 @@ function FindTheNoteGame({ previewOnly = false }) {
  }
  }
 
- setTimeout(() => {
- clearAnswers()
- setNoteStates({})
- // A wrong answer replays the SAME notes; a correct answer starts new notes.
+ // No delayed target mutation. Keep feedback visible without a new render
+ // shifting the expected notes during a replay.
  setIsEvaluating(false)
- const seq = allCorrect
-  ? pickGameNotes(noteCount, Math.min(CORRECT_TO_LEVELUP - 1, levelProgress + 1), mystery)
-  : [...mystery]
- setMystery(seq)
- setHeard(false)
- setTargetNoteNumber(seq[0] + 1)
- setScaleReplays(getMaxScaleReplays(level))
- setFindReplays(getMaxFindReplays())
- }, isHomeworkSession && allCorrect ? 4000 : 1600)
  }
- }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase, heard, levelProgress])
+ }, [answers, isPlaying, isEvaluating, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase, heard, lives, isHomeworkSession])
 
  const resetGame = () => {
  if (mode === 'academic') {
