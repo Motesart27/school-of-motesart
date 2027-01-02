@@ -593,9 +593,8 @@ function FindTheNoteGame({ previewOnly = false }) {
  setLitNote(null)
  let i = 0
  const step = () => {
- if (!mounted.current || generation !== roundGenerationRef.current) {
-  playingRef.current = false;setIsPlaying(false);setLitNote(null);return
- }
+ // An obsolete playback timer must never clear the NEW round's play lock.
+ if (!mounted.current || generation !== roundGenerationRef.current) return
  if (i >= noteIndices.length) {
  setLitNote(null)
  playingRef.current = false
@@ -620,9 +619,8 @@ function FindTheNoteGame({ previewOnly = false }) {
  setIsPlaying(true)
  let i = 0
  const step = () => {
- if (!mounted.current || generation !== roundGenerationRef.current) {
-  playingRef.current = false;setIsPlaying(false);return
- }
+ // Reset may have started a new round; leave its playback flags untouched.
+ if (!mounted.current || generation !== roundGenerationRef.current) return
  if (i >= noteIndices.length) {
  playingRef.current = false
  setIsPlaying(false)
