@@ -278,6 +278,7 @@ const css = `
 .gp-note-lbl{position:absolute;font-size:9px;font-weight:700;top:113px;color:#475569;text-align:center;width:16px;pointer-events:none}
 .gp-note-lbl-lit{color:#60a5fa}
 .gp-staff-hint{font-size:10px;color:#475569;text-align:center;padding-top:4px}
+.gp-title{width:100%;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .gp-title h1{font-size:24px;font-weight:700;font-family:Georgia,serif;background:linear-gradient(135deg,#e2e8f0,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .gp-info{width:28px;height:28px;border-radius:50%;background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.4);color:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:700;font-style:italic}
 .gp-action-row{display:flex;gap:8px;width:100%;max-width:384px}
@@ -292,10 +293,11 @@ const css = `
 .gp-guide-arrow{position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-size:27px;line-height:1;color:#fef08a;text-shadow:0 2px 6px #0f172a;pointer-events:none;animation:ftnBounce .8s ease-in-out infinite alternate}
 @keyframes ftnBounce{from{transform:translate(-50%,-6px)}to{transform:translate(-50%,7px)}}
 .gp-stage-note{font-size:14px;font-weight:800;text-align:center;color:#f8fafc;margin:0 auto;padding:5px 10px}
-.gp-keyboard-cue{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 6px;color:#fef08a;font-size:15px;font-weight:800}
+.gp-keyboard-cue-slot{height:32px;min-height:32px;display:flex;align-items:center;justify-content:center;width:100%}
+.gp-keyboard-cue{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:#fef08a;font-size:15px;font-weight:800}
 .gp-keyboard-cue .gp-guide-arrow{position:relative;top:auto;left:auto;display:inline-block;transform:none;animation:ftnKeyBounce .8s ease-in-out infinite alternate}
 @keyframes ftnKeyBounce{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
-.gp-note-result{width:min(100%,540px);border-radius:16px;padding:16px 18px;margin:3px auto 0;text-align:center;border:2px solid transparent;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.gp-note-result{position:fixed;z-index:30;top:clamp(76px,10vh,116px);left:50%;transform:translateX(-50%);pointer-events:none;width:min(92vw,540px);border-radius:16px;padding:16px 18px;margin:0;text-align:center;border:2px solid transparent;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 .gp-note-result.correct{background:rgba(22,163,74,.25);border-color:#4ade80}
 .gp-note-result.wrong{background:rgba(190,24,93,.16);border-color:#fb7185}
 .gp-note-result h2{color:#fff;margin:0;font-size:clamp(26px,7vw,40px);font-weight:900;line-height:1.2}
@@ -312,7 +314,8 @@ const css = `
 .gp-lvl-num{font-size:24px;font-weight:900}
 .gp-lvl-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
 .gp-piano-wrap{width:100%;max-width:960px;margin:0 auto;padding:0 4px}
-.gp-answer{background:rgba(30,41,59,.8);border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:6px 16px;display:flex;align-items:center;gap:8px}
+.gp-answer-slot{height:40px;min-height:40px;display:flex;align-items:center;justify-content:center;width:100%}
+.gp-answer{background:rgba(30,41,59,.8);border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:6px 16px;display:flex;align-items:center;gap:8px;min-height:36px}
 .gp-footer{padding:8px 12px;border-top:1px solid #1e293b;background:rgba(15,23,42,.95);display:flex;justify-content:center;gap:8px}
 .gp-fbtn{padding:6px 16px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
 .gp-fbtn-dash{background:linear-gradient(135deg,#a855f7,#3b82f6);color:#fff}
@@ -339,7 +342,7 @@ const css = `
 .gp-tami-card{background:linear-gradient(135deg,rgba(20,184,166,.08),rgba(6,182,212,.08));border:1px solid rgba(20,184,166,.3);border-radius:12px;padding:14px;margin-bottom:14px}
 .gp-tami-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#14b8a6,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;flex-shrink:0}
 .gp-tami-tag{display:inline-block;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;margin:2px}
-.gp-toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:100;border-radius:12px;padding:10px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;opacity:0;transition:all .4s;pointer-events:none;white-space:nowrap}
+.gp-toast{position:fixed;top:76px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:100;border-radius:12px;padding:10px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;opacity:0;transition:all .4s;pointer-events:none;white-space:normal;max-width:92vw;text-align:center}
 .gp-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .gp-levelup-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);backdrop-filter:blur(6px)}
 .gp-levelup-card{background:linear-gradient(135deg,#1e293b,#0f172a);border:2px solid rgba(251,191,36,.4);border-radius:20px;padding:32px 28px;max-width:380px;width:100%;text-align:center;position:relative;overflow:hidden}
@@ -1044,7 +1047,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  <span style={{fontSize: mob ? 14 : 17,fontWeight:900}}>{streak}</span>
  <span style={{fontSize:7,fontWeight:700,textTransform:'uppercase',letterSpacing:1}}>Streak</span>
  </div>
- {streakStyle.label && <div className="gp-streak-label" style={{color:streakStyle.color}}>{streakStyle.label}</div>}
+ <div className="gp-streak-label" aria-hidden={!streakStyle.label} style={{color:streakStyle.color,minHeight:12}}>{streakStyle.label || '\u00a0'}</div>
  </div>
  <div className="gp-prog-wrap">
  <span style={{fontSize:9,color:'#6b7280'}}>Level</span>
@@ -1149,10 +1152,7 @@ function FindTheNoteGame({ previewOnly = false }) {
   <h2>{gameFeedback.title}</h2>
   <p>{gameFeedback.detail}</p>
  </section>}
- {mode === 'game' && !isPlaying && !heard && !isEvaluating && lives > 0 &&
-  <p className="gp-stage-note" data-testid="beginner-step">
-    {replaySameNotes ? 'Listen once more. Then try again.' : 'Step 1: Tap the red Find Note button.'}
-  </p>}
+
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
@@ -1377,11 +1377,13 @@ function FindTheNoteGame({ previewOnly = false }) {
  </div>
  </div>
 
- {mode === 'game' && heard && !isPlaying && !isEvaluating && lives > 0 &&
-  <div className="gp-keyboard-cue" data-testid="keyboard-cue">
-   <span className="gp-guide-arrow" aria-hidden="true">↓</span>
-   <span>Step 2: Tap the piano. {noteCount > 1 ? `Note ${answerRef.current.length+1} of ${noteCount}` : 'Match the sound!'}</span>
-  </div>}
+ <div className="gp-keyboard-cue-slot">
+  {mode === 'game' && heard && !isPlaying && !isEvaluating && lives > 0 &&
+   <div className="gp-keyboard-cue" data-testid="keyboard-cue">
+    <span className="gp-guide-arrow" aria-hidden="true">↓</span>
+    <span>Step 2: Tap the piano. {noteCount > 1 ? `Note ${answerRef.current.length+1} of ${noteCount}` : 'Match the sound!'}</span>
+   </div>}
+ </div>
  <div className="gp-piano-wrap">
  <Piano
  keys={keys}
@@ -1394,6 +1396,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  />
  </div>
 
+ <div className="gp-answer-slot">
  {answers.length > 0 && (
  <div className="gp-answer">
  <span style={{fontSize:12,fontWeight:600,color:'#60a5fa'}}>Your answer:</span>
