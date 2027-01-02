@@ -1156,16 +1156,17 @@ function FindTheNoteGame({ previewOnly = false }) {
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
- onClick={playScale} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && scaleReplays<=0)}>
+ onClick={playScale} disabled={playingRef.current || isPlaying || isEvaluating || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && (scaleReplays<=0 || pendingNextRef.current || roundPhaseRef.current === 'listening'))}>
  ▶ Play Scale {mode === 'game' && !isHomeworkSession && <span>({scaleReplays})</span>}
  </button>
  <div className="gp-find-wrap">
- {mode === 'game' && !isPlaying && !heard && !isEvaluating && lives > 0 && findReplays > 0 &&
+ {mode === 'game' && !isPlaying && !heard && !isEvaluating && lives > 0 &&
+   (findReplays > 0 || replaySameNotes || pendingNextRef.current) &&
   <span className="gp-guide-arrow" aria-hidden="true" data-testid="start-arrow">↓</span>}
- <button data-testid="find-note-action" className={`gp-abtn gp-abtn-find ${findReplays<=0?'depleted':''}`}
-  onClick={findNote} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && findReplays<=0)}>
+ <button data-testid="find-note-action" className={`gp-abtn gp-abtn-find ${findReplays<=0 && !replaySameNotes && !pendingNextRef.current?'depleted':''}`}
+  onClick={findNote} disabled={playingRef.current || isPlaying || isEvaluating || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && (roundPhaseRef.current === 'listening' || (findReplays<=0 && !replaySameNotes && !pendingNextRef.current)))}>
   ♪ {mode === 'academic' ? 'Hear the model' : replaySameNotes || heard ? 'Replay notes' : 'Find Note'}
-  {mode === 'game' && !isHomeworkSession && <span>({findReplays})</span>}
+  {mode === 'game' && !isHomeworkSession && findReplays > 0 && <span>({findReplays})</span>}
  </button>
  </div>
  </div>
@@ -1405,6 +1406,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  </span>
  </div>
  )}
+ </div>
  </div>
 
  {/* FOOTER */}
