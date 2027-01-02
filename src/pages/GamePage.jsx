@@ -167,8 +167,9 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode, songMode = 
  justifyContent:'flex-end', paddingBottom:8,
  cursor:'pointer', position:'relative', zIndex:1,
  minWidth:0,
- transform: pressed===i ? 'translateY(3px) scaleY(0.98)' : 'none',
- transition:'all .08s',
+ // Highlight a played key without moving its hit target or shifting neighbors.
+ transform:'none',
+ transition:'background .08s, box-shadow .08s',
  boxShadow: pressed===i
  ? 'inset 0 -1px 0 rgba(0,0,0,.15), inset 0 2px 4px rgba(0,0,0,.2)'
  : k.isOctaveC
@@ -411,7 +412,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  const noteCount = getNoteCount(level)
  const maxScaleReplays = getMaxScaleReplays(level)
  const maxFindReplays = getMaxFindReplays()
- const octaveLabel = getOctaveLabel(level)
+ const octaveLabel = 'One octave'
 
  // Game state
  const [answers, setAnswers] = useState([])
@@ -428,7 +429,7 @@ function FindTheNoteGame({ previewOnly = false }) {
  const [showGameOver, setShowGameOver] = useState(false)
  const [scaleReplays, setScaleReplays] = useState(2)
  const [findReplays, setFindReplays] = useState(2)
- const [mystery, setMystery] = useState([])
+ const [mystery, setMystery] = useState(() => [0])
  // Simple play is the default for everyone. Academic teaching opens only for a
  // learner with an assigned curriculum; a URL alone never counts as one.
  const hasCurriculum = isHomeworkSession && !previewOnly
@@ -445,8 +446,10 @@ function FindTheNoteGame({ previewOnly = false }) {
  const isSongAcademic = mode==='academic' && academicSong===SILENT_NIGHT_SONG
  const activeSongPart = isSongAcademic ? silentNightParts[songPartIndex] : null
  const academicTarget = activeSongPart ? activeSongPart.noteIndices : academicMystery
- const keys = getPianoKeys(isSongAcademic ? 9 : level)
- const pianoOctaves = getOctaves(isSongAcademic ? 9 : level)
+ // Keep the C-major Game keyboard fixed across level changes. Assigned
+ // upper-octave melody exercises can use the wider keyboard independently.
+ const keys = getPianoKeys(isSongAcademic ? 9 : 1)
+ const pianoOctaves = getOctaves(isSongAcademic ? 9 : 1)
  const [academicVoice, setAcademicVoice] = useState(true)
  const cueRef = useRef(null)
  const mounted = useRef(true)
@@ -500,7 +503,14 @@ function FindTheNoteGame({ previewOnly = false }) {
  const [singItSkipped, setSingItSkipped] = useState(false)
 
  const playingRef = useRef(false)
- const currentMysteryRef = useRef([])
+ // One immutable target per heard turn. Only the player's next explicit
+ // Find Note action may change it after a verified correct response.
+ const currentMysteryRef = useRef([0])
+ const roundPhaseRef = useRef('ready') // ready | listening | answering | complete
+ const pendingNextRef = useRef(false)
+ const pendingLevelRef = useRef(null)
+ const progressRef = useRef(0)
+ const roundGenerationRef = useRef(0)
  const pendingLevelUpRef = useRef(false)
  const sessionRef = useRef({
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
@@ -567,16 +577,9 @@ function FindTheNoteGame({ previewOnly = false }) {
  }
  }, [previewOnly, sessionLogged, mode, level])
 
- // Generate mystery sequence whenever level or noteCount changes
- useEffect(() => {
- const seq = pickGameNotes(noteCount, 0, mystery)
- setMystery(seq)
- setHeard(false)
- currentMysteryRef.current = seq
- setTargetNoteNumber(seq[0] + 1)
- setScaleReplays(getMaxScaleReplays(level))
- setFindReplays(getMaxFindReplays())
- }, [level, noteCount])
+ // Do not regenerate a mystery in a timeout or effect. React's level/
+ // feedback renders must never silently replace the notes the learner heard.
+ // findNote() is the only normal next-round transition.
 
  // Play sequence WITH staff lighting (Play Scale)
  const playSequence = useCallback((noteIndices, onDone) => {
