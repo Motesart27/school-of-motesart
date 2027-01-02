@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import './RhythmRacerCurrent.css'
 
 const lanes = { '#pitch': 'Find the Note', '#bass': 'Find the Note bass',
@@ -8,6 +8,11 @@ export default function GuidedAcademic() {
   const { hash } = useLocation()
   const lane = Object.hasOwn(lanes, hash) ? hash : '#pitch'
   const rhythm = lane === '#rhythm'
+  // General pitch/bass links open the simple Find the Note game.
+  // A song-specific class route requires an authenticated assigned curriculum;
+  // the URL alone must never substitute a student's music.
+  if (lane === '#pitch' || lane === '#bass') return <Navigate to="/game" replace />
+  if (lane === '#melody') return <Navigate to="/homework" replace />
   return (
     <main className="rr-current">
       <nav aria-label="Practice navigation">

@@ -1,6 +1,8 @@
 // GAME / DIAGNOSTIC LAYER — /game
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { isIndependentNotePractice } from '../game/findTheNote/academicAccess.js'
+import { pickGameNotes } from '../game/findTheNote/gameNotes.js'
+import silentNightLesson from '../game/silentNightAcademic/lesson.json'
 import useIsMobile from '../hooks/useIsMobile.js'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { updateWYLFromBehavior } from "../services/wylEvolution.js"
@@ -47,15 +49,15 @@ function getOctaveLabel(level) {
 
 // TAMI LEVEL UP MESSAGES 
 function getTamiLevelUpMsg(level) {
- if (level === 2) return "You found your first note! Your ear is waking up µ"
- if (level === 3) return "Two notes at once your memory is growing! § "
- if (level === 4) return "Three notes! You're building real pitch memory now ¯"
+ if (level === 2) return "You found your first note! Your ear is waking up 🎵"
+ if (level === 3) return "Two notes at once your memory is growing! 🧠"
+ if (level === 4) return "Three notes! You're building real pitch memory now 🎯"
  if (level === 5) return "Level 5! You're officially a music student now "
- if (level === 6) return "Six levels deep your ear is sharper than you think! ¨"
+ if (level === 6) return "Six levels deep your ear is sharper than you think! ✨"
  if (level === 7) return "Seven! TAMi is taking notes on your progress "
- if (level === 8) return "Eight notes incoming you're entering expert territory! ¥"
- if (level === 9) return "Almost at double digits! Your pitch memory is elite ¸"
- if (level === 10) return "LEVEL 10! Double digits TAMi is seriously impressed ¡"
+ if (level === 8) return "Eight notes incoming you're entering expert territory! 🔥"
+ if (level === 9) return "Almost at double digits! Your pitch memory is elite 🌟"
+ if (level === 10) return "LEVEL 10! Double digits TAMi is seriously impressed ⚡"
  if (level === 12) return "Level 12! Three octaves unlocked. You're a force "
  if (level >= 15) return "LEGENDARY status. TAMi bows to your ear training "
  return `Level ${level}! Keep climbing TAMi believes in you! `
@@ -104,8 +106,29 @@ function generateMystery(length, prevMystery) {
  return seq
 }
 
+// Silent Night is curriculum content within EXISTING Find the Note Academic.
+const SILENT_NIGHT_SONG = 'silent-night-c'
+const SILENT_NIGHT_PART_LENGTHS = silentNightLesson.findTheNoteAcademic.partLengths
+function melodyDegreeIndex(degree) {
+ const match = /^([1-7])(′?)$/.exec(degree)
+ if (!match) throw new Error('Unknown melody degree in Silent Night source')
+ return Number(match[1])-1+(match[2]?7:0)
+}
+const silentNightParts = silentNightLesson.phrases.flatMap((phrase, phraseIndex) => {
+ const sizes = SILENT_NIGHT_PART_LENGTHS[phraseIndex]
+ if (!sizes || sizes.reduce((sum,n)=>sum+n,0)!==phrase.degrees.length)
+  throw new Error('Silent Night phrase diverges from approved chart')
+ let offset=0
+ return sizes.map((n,partIndex) => {
+  const degrees=phrase.degrees.slice(offset,offset+n);offset+=n
+  return {phrase:phraseIndex+1,part:partIndex+1,degrees,noteIndices:degrees.map(melodyDegreeIndex)}
+ })
+})
+if(silentNightParts.flatMap(p=>p.noteIndices).length!==silentNightLesson.findTheNoteAcademic.sourceMelodyNotes)
+ throw new Error('Silent Night must retain all 46 melody notes')
+
 // PIANO COMPONENT 
-function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
+function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode, songMode = false }) {
  const whiteKeys = keys
  const totalWhite = whiteKeys.length
  const BLACK_OFFSETS = [0,1,3,4,5]
@@ -144,8 +167,9 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
  justifyContent:'flex-end', paddingBottom:8,
  cursor:'pointer', position:'relative', zIndex:1,
  minWidth:0,
- transform: pressed===i ? 'translateY(3px) scaleY(0.98)' : 'none',
- transition:'all .08s',
+ // Highlight a played key without moving its hit target or shifting neighbors.
+ transform:'none',
+ transition:'background .08s, box-shadow .08s',
  boxShadow: pressed===i
  ? 'inset 0 -1px 0 rgba(0,0,0,.15), inset 0 2px 4px rgba(0,0,0,.2)'
  : k.isOctaveC
@@ -153,12 +177,12 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
  : 'inset -2px 0 0 rgba(0,0,0,.08), inset 2px 0 0 rgba(255,255,255,.6), inset 0 -3px 0 #94a3b8, 2px 0 4px rgba(0,0,0,.2)',
  }}
  >
- <span style={{fontSize:13,fontWeight:800,color: k.isOctaveC ? '#1d4ed8' : '#475569',pointerEvents:'none'}}>{labelMode === 'num' ? k.num : k.name}</span>
+ <span style={{fontSize:13,fontWeight:800,color: k.isOctaveC ? '#1d4ed8' : '#475569',pointerEvents:'none'}}>{labelMode === 'num' ? (songMode ? String(k.idx % 7 + 1) + '′'.repeat(Math.floor(k.idx / 7)) : k.num) : (songMode ? k.name + (4 + Math.floor(k.idx / 7)) : k.name)}</span>
  </div>
  ))}
 
  {Array.from({length: octaves}, (_,o) => {
- const octaveStart = o * 8
+ const octaveStart = o * (songMode ? 7 : 8)
  return BLACK_OFFSETS.map(offset => {
  const whiteIdx = octaveStart + offset
  if (whiteIdx >= totalWhite - 1) return null
@@ -193,11 +217,11 @@ function Piano({ keys, octaves, pressed, onKeyPress, mob, labelMode }) {
 // STREAK CONFIG 
 function getStreakStyle(streak) {
  if (streak === 0) return { border:'#374151', bg:'rgba(55,65,81,.2)', color:'#6b7280', label:'', emoji:'' }
- if (streak < 3) return { border:'#f97316', bg:'rgba(249,115,22,.1)', color:'#fb923c', label:'Warming Up', emoji:'¥' }
- if (streak < 5) return { border:'#f97316', bg:'rgba(249,115,22,.12)', color:'#fb923c', label:'Warming Up!', emoji:'¥' }
- if (streak < 10) return { border:'#ef4444', bg:'rgba(239,68,68,.15)', color:'#fbbf24', label:'ON FIRE!', emoji:'¥' }
+ if (streak < 3) return { border:'#f97316', bg:'rgba(249,115,22,.1)', color:'#fb923c', label:'Warming Up', emoji:'🔥' }
+ if (streak < 5) return { border:'#f97316', bg:'rgba(249,115,22,.12)', color:'#fb923c', label:'Warming Up!', emoji:'🔥' }
+ if (streak < 10) return { border:'#ef4444', bg:'rgba(239,68,68,.15)', color:'#fbbf24', label:'ON FIRE!', emoji:'🔥' }
  if (streak < 15) return { border:'#fbbf24', bg:'rgba(251,191,36,.2)', color:'#fbbf24', label:'INFERNO!', emoji:'' }
- return { border:'#a855f7', bg:'rgba(168,85,247,.2)', color:'#e879f9', label:'LEGENDARY!', emoji:'¡' }
+ return { border:'#a855f7', bg:'rgba(168,85,247,.2)', color:'#e879f9', label:'LEGENDARY!', emoji:'⚡' }
 }
 
 // AUDIO 
@@ -254,15 +278,31 @@ const css = `
 .gp-note-lbl{position:absolute;font-size:9px;font-weight:700;top:113px;color:#475569;text-align:center;width:16px;pointer-events:none}
 .gp-note-lbl-lit{color:#60a5fa}
 .gp-staff-hint{font-size:10px;color:#475569;text-align:center;padding-top:4px}
+.gp-title{width:100%;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .gp-title h1{font-size:24px;font-weight:700;font-family:Georgia,serif;background:linear-gradient(135deg,#e2e8f0,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .gp-info{width:28px;height:28px;border-radius:50%;background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.4);color:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:700;font-style:italic}
 .gp-action-row{display:flex;gap:8px;width:100%;max-width:384px}
 .gp-abtn{flex:1;padding:12px;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
 .gp-abtn:hover{transform:scale(.98)}
 .gp-abtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.gp-abtn-scale{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 4px 12px rgba(239,68,68,.3)}
-.gp-abtn-find{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.3)}
+.gp-abtn-scale{background:linear-gradient(135deg,#475569,#334155);color:#fff;box-shadow:0 4px 12px rgba(71,85,105,.3)}
+.gp-abtn-find{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 4px 16px rgba(239,68,68,.4)}
 .gp-abtn-find.depleted{background:linear-gradient(135deg,#4b5563,#374151);box-shadow:none}
+.gp-find-wrap{flex:1;min-width:0;position:relative;display:flex}
+.gp-find-wrap .gp-abtn{width:100%}
+.gp-guide-arrow{position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-size:27px;line-height:1;color:#fef08a;text-shadow:0 2px 6px #0f172a;pointer-events:none;animation:ftnBounce .8s ease-in-out infinite alternate}
+@keyframes ftnBounce{from{transform:translate(-50%,-6px)}to{transform:translate(-50%,7px)}}
+.gp-stage-note{font-size:14px;font-weight:800;text-align:center;color:#f8fafc;margin:0 auto;padding:5px 10px}
+.gp-keyboard-cue-slot{height:32px;min-height:32px;display:flex;align-items:center;justify-content:center;width:100%}
+.gp-keyboard-cue{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:#fef08a;font-size:15px;font-weight:800}
+.gp-keyboard-cue .gp-guide-arrow{position:relative;top:auto;left:auto;display:inline-block;transform:none;animation:ftnKeyBounce .8s ease-in-out infinite alternate}
+@keyframes ftnKeyBounce{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+.gp-note-result{position:fixed;z-index:30;top:clamp(76px,10vh,116px);left:50%;transform:translateX(-50%);pointer-events:none;width:min(92vw,540px);border-radius:16px;padding:16px 18px;margin:0;text-align:center;border:2px solid transparent;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.gp-note-result.correct{background:rgba(22,163,74,.25);border-color:#4ade80}
+.gp-note-result.wrong{background:rgba(190,24,93,.16);border-color:#fb7185}
+.gp-note-result h2{color:#fff;margin:0;font-size:clamp(26px,7vw,40px);font-weight:900;line-height:1.2}
+.gp-note-result p{color:#f8fafc;font-size:15px;font-weight:650;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.gp-guide-arrow{animation:none!important}}
 .gp-mode-row{display:flex;gap:8px;width:100%;max-width:384px}
 .gp-mbtn{flex:1;padding:8px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
 .gp-mbtn-off{background:rgba(55,65,81,.8);color:#9ca3af}
@@ -274,7 +314,8 @@ const css = `
 .gp-lvl-num{font-size:24px;font-weight:900}
 .gp-lvl-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
 .gp-piano-wrap{width:100%;max-width:960px;margin:0 auto;padding:0 4px}
-.gp-answer{background:rgba(30,41,59,.8);border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:6px 16px;display:flex;align-items:center;gap:8px}
+.gp-answer-slot{height:40px;min-height:40px;display:flex;align-items:center;justify-content:center;width:100%}
+.gp-answer{background:rgba(30,41,59,.8);border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:6px 16px;display:flex;align-items:center;gap:8px;min-height:36px}
 .gp-footer{padding:8px 12px;border-top:1px solid #1e293b;background:rgba(15,23,42,.95);display:flex;justify-content:center;gap:8px}
 .gp-fbtn{padding:6px 16px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
 .gp-fbtn-dash{background:linear-gradient(135deg,#a855f7,#3b82f6);color:#fff}
@@ -301,7 +342,7 @@ const css = `
 .gp-tami-card{background:linear-gradient(135deg,rgba(20,184,166,.08),rgba(6,182,212,.08));border:1px solid rgba(20,184,166,.3);border-radius:12px;padding:14px;margin-bottom:14px}
 .gp-tami-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#14b8a6,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;flex-shrink:0}
 .gp-tami-tag{display:inline-block;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;margin:2px}
-.gp-toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:100;border-radius:12px;padding:10px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;opacity:0;transition:all .4s;pointer-events:none;white-space:nowrap}
+.gp-toast{position:fixed;top:76px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:100;border-radius:12px;padding:10px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;opacity:0;transition:all .4s;pointer-events:none;white-space:normal;max-width:92vw;text-align:center}
 .gp-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .gp-levelup-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);backdrop-filter:blur(6px)}
 .gp-levelup-card{background:linear-gradient(135deg,#1e293b,#0f172a);border:2px solid rgba(251,191,36,.4);border-radius:20px;padding:32px 28px;max-width:380px;width:100%;text-align:center;position:relative;overflow:hidden}
@@ -341,20 +382,20 @@ function Confetti() {
 }
 
 // COMPONENT 
-export default function GamePage() {
+export default function GamePage({ previewOnly = false }) {
  const { search, hash } = useLocation()
  if (!isIndependentNotePractice(search, hash)) {
    return <main className="rr-current rr-current-hold">
      <h1>Find the Note homework</h1>
      <p>Open your assignment in Homework to confirm the exercise and key. This practice screen cannot verify the assigned settings or save this attempt for your teacher.</p>
      <Link to="/homework">Back to Homework</Link>
-     <Link to="/game?mode=academic" target="_blank" rel="noopener noreferrer">Open separate ear training</Link>
+     <Link to="/game" target="_blank" rel="noopener noreferrer">Play Find the Note</Link>
    </main>
  }
- return <FindTheNoteGame />
+ return <FindTheNoteGame previewOnly={previewOnly} />
 }
 
-function FindTheNoteGame() {
+function FindTheNoteGame({ previewOnly = false }) {
  const mob = useIsMobile()
  const navigate = useNavigate()
  const [searchParams] = useSearchParams()
@@ -366,19 +407,24 @@ function FindTheNoteGame() {
    : urlConcept ? urlConcept.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
    : 'This Concept'
  const completeAssignment = (id) => { console.log('[SOM] Assignment complete:', id) }
- const storedUser = JSON.parse(localStorage.getItem('som_user') || '{}')
+ const storedUser = previewOnly ? { name: 'New learner' } : (() => { try { return JSON.parse(localStorage.getItem('som_user') || '{}') } catch { return {} } })()
 
  // Level lives in state so UI updates when it changes
  const [level, setLevel] = useState(1)
 
- const keys = getPianoKeys(level)
  const noteCount = getNoteCount(level)
  const maxScaleReplays = getMaxScaleReplays(level)
  const maxFindReplays = getMaxFindReplays()
- const octaveLabel = getOctaveLabel(level)
+ const octaveLabel = 'One octave'
 
  // Game state
  const [answers, setAnswers] = useState([])
+ // Record taps synchronously. Fast Level-2+ inputs must not overwrite the first
+ // input before React has rendered the following state change.
+ const answerRef = useRef([])
+ const [gameFeedback, setGameFeedback] = useState(null)
+ const [replaySameNotes, setReplaySameNotes] = useState(false)
+ const clearAnswers = () => { answerRef.current = []; setAnswers([]) }
  const [litNote, setLitNote] = useState(null)
  const [noteStates, setNoteStates] = useState({})
  const [pressed, setPressed] = useState(null)
@@ -386,11 +432,27 @@ function FindTheNoteGame() {
  const [showGameOver, setShowGameOver] = useState(false)
  const [scaleReplays, setScaleReplays] = useState(2)
  const [findReplays, setFindReplays] = useState(2)
- const [mystery, setMystery] = useState([])
- const [mode, setMode] = useState(urlMode === 'academic' ? 'academic' : 'game')
+ const [mystery, setMystery] = useState(() => [0])
+ // Simple play is the default for everyone. Academic teaching opens only for a
+ // learner with an assigned curriculum; a URL alone never counts as one.
+ const hasCurriculum = isHomeworkSession && !previewOnly
+ const [mode, setMode] = useState(hasCurriculum ? 'academic' : 'game')
+ const [heard, setHeard] = useState(false) // Keys only count as answers once the notes have played.
+ // Personalized song selection is teacher-assignment data, not a global
+ // selector or an unverified URL. This stays disabled until the authenticated
+ // assignment/readback contract is accepted for the enrolled learner.
+ const academicSong = ''
+ const [songPartIndex, setSongPartIndex] = useState(0)
  const [academicTurn, setAcademicTurn] = useState('ready')
  const [academicFeedback, setAcademicFeedback] = useState([])
- const [academicMystery, setAcademicMystery] = useState(() => generateMystery(1, []))
+ const [academicMystery, setAcademicMystery] = useState(() => [0]) // Start with tonic C4 (degree 1).
+ const isSongAcademic = mode==='academic' && academicSong===SILENT_NIGHT_SONG
+ const activeSongPart = isSongAcademic ? silentNightParts[songPartIndex] : null
+ const academicTarget = activeSongPart ? activeSongPart.noteIndices : academicMystery
+ // Keep the C-major Game keyboard fixed across level changes. Assigned
+ // upper-octave melody exercises can use the wider keyboard independently.
+ const keys = getPianoKeys(isSongAcademic ? 9 : 1)
+ const pianoOctaves = getOctaves(isSongAcademic ? 9 : 1)
  const [academicVoice, setAcademicVoice] = useState(true)
  const cueRef = useRef(null)
  const mounted = useRef(true)
@@ -444,7 +506,14 @@ function FindTheNoteGame() {
  const [singItSkipped, setSingItSkipped] = useState(false)
 
  const playingRef = useRef(false)
- const currentMysteryRef = useRef([])
+ // One immutable target per heard turn. Only the player's next explicit
+ // Find Note action may change it after a verified correct response.
+ const currentMysteryRef = useRef([0])
+ const roundPhaseRef = useRef('ready') // ready | listening | answering | complete
+ const pendingNextRef = useRef(false)
+ const pendingLevelRef = useRef(null)
+ const progressRef = useRef(0)
+ const roundGenerationRef = useRef(0)
  const pendingLevelUpRef = useRef(false)
  const sessionRef = useRef({
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
@@ -453,7 +522,7 @@ function FindTheNoteGame() {
 
  // Log session + leaderboard
  const logSession = useCallback(async () => {
- if (sessionLogged || mode === 'academic') return
+ if (previewOnly || sessionLogged || mode === 'academic') return
  const s = sessionRef.current
  const user = JSON.parse(localStorage.getItem('som_user') || '{}')
  const durationSeconds = Math.round((Date.now() - s.startTime) / 1000)
@@ -509,27 +578,23 @@ function FindTheNoteGame() {
  } catch (e) {
  console.warn('Session/leaderboard log failed:', e)
  }
- }, [sessionLogged, mode, level])
+ }, [previewOnly, sessionLogged, mode, level])
 
- // Generate mystery sequence whenever level or noteCount changes
- useEffect(() => {
- const seq = generateMystery(noteCount, mystery)
- setMystery(seq)
- currentMysteryRef.current = seq
- setTargetNoteNumber(seq[0] + 1)
- setScaleReplays(getMaxScaleReplays(level))
- setFindReplays(getMaxFindReplays())
- }, [level, noteCount])
+ // Do not regenerate a mystery in a timeout or effect. React's level/
+ // feedback renders must never silently replace the notes the learner heard.
+ // findNote() is the only normal next-round transition.
 
  // Play sequence WITH staff lighting (Play Scale)
  const playSequence = useCallback((noteIndices, onDone) => {
  if (playingRef.current) return
+ const generation = roundGenerationRef.current
  playingRef.current = true
  setIsPlaying(true)
  setLitNote(null)
  let i = 0
  const step = () => {
- if (!mounted.current) return
+ // An obsolete playback timer must never clear the NEW round's play lock.
+ if (!mounted.current || generation !== roundGenerationRef.current) return
  if (i >= noteIndices.length) {
  setLitNote(null)
  playingRef.current = false
@@ -549,11 +614,13 @@ function FindTheNoteGame() {
  // Play sequence WITHOUT staff lighting (Find Note hidden)
  const playSequenceHidden = useCallback((noteIndices, onDone) => {
  if (playingRef.current) return
+ const generation = roundGenerationRef.current
  playingRef.current = true
  setIsPlaying(true)
  let i = 0
  const step = () => {
- if (!mounted.current) return
+ // Reset may have started a new round; leave its playback flags untouched.
+ if (!mounted.current || generation !== roundGenerationRef.current) return
  if (i >= noteIndices.length) {
  playingRef.current = false
  setIsPlaying(false)
@@ -561,8 +628,8 @@ function FindTheNoteGame() {
  return
  }
  const ni = noteIndices[i]
- // Audio only no setLitNote
- playTone(SCALE_NOTES[ni].freq, 0.5)
+ // Audio only, no answer lights. Supports the upper melody octave.
+ playTone(NOTE_FREQS[ni], 0.5)
  i++
  setTimeout(step, 620)
  }
@@ -570,46 +637,90 @@ function FindTheNoteGame() {
  }, [])
 
  const playScale = () => {
- if (mode === 'academic') {
-   if (playingRef.current) return
-   setAnswers([])
-   setAcademicFeedback([])
-   setAcademicTurn('scale')
-   playSequence([0,1,2,3,4,5,6,7], () => setAcademicTurn('ready'))
-   return
- }
- if (scaleReplays <= 0 || isPlaying) return
- if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
- setScaleReplays(r => r - 1)
- setFindReplays(r => Math.max(0, r - 1)) // costs 1 from both counters
- sessionRef.current.replaysUsed++
- playSequence([0,1,2,3,4,5,6,7], () => {
- setLitNote(null)
- setTimeout(() => {
-  currentMysteryRef.current = [...mystery]
-  setTargetNoteNumber(mystery[0] + 1)
-  playSequenceHidden(mystery, () => {})
- }, 600)
- })
+  if (mode === 'academic') {
+    if (playingRef.current) return
+    clearAnswers()
+    setAcademicFeedback([])
+    setAcademicTurn('scale')
+    playSequence([0,1,2,3,4,5,6,7], () => setAcademicTurn('ready'))
+    return
+  }
+  // Keep the same locked melody during Scale → Find Note. Never launch a
+  // stale target while an answer or next-level transition is unresolved.
+  if (playingRef.current || isPlaying || isEvaluating || scaleReplays <= 0 ||
+      lives <= 0 || pendingNextRef.current || roundPhaseRef.current === 'listening') return
+  const target = [...currentMysteryRef.current]
+  const generation = ++roundGenerationRef.current
+  roundPhaseRef.current = 'listening'
+  clearAnswers();setHeard(false);setNoteStates({});setGameFeedback(null)
+  setScaleReplays(r => Math.max(0, r - 1))
+  setFindReplays(r => Math.max(0, r - 1))
+  sessionRef.current.replaysUsed++
+  playSequence([0,1,2,3,4,5,6,7], () => {
+    if (!mounted.current || roundGenerationRef.current !== generation) return
+    setLitNote(null)
+    setTimeout(() => {
+      if (!mounted.current || roundGenerationRef.current !== generation ||
+          roundPhaseRef.current !== 'listening') return
+      playSequenceHidden(target, () => {
+        if (!mounted.current || roundGenerationRef.current !== generation ||
+            roundPhaseRef.current !== 'listening') return
+        roundPhaseRef.current = 'answering'
+        setHeard(true)
+      })
+    }, 600)
+  })
  }
 
  const findNote = () => {
- if (mode === 'academic') {
-   if (playingRef.current || academicTurn === 'listening' || !academicMystery.length) return
-   setAnswers([])
-   setAcademicFeedback([])
-   setAcademicTurn('listening')
-   cue('listen', () => playSequenceHidden(academicMystery, () => { setAcademicTurn('playing'); cue('turn') }))
-   return
- }
- if (findReplays <= 0 || !mystery.length || isPlaying) return
- if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
- setFindReplays(r => r - 1)
- sessionRef.current.replaysUsed++
- // Hidden no lighting
- currentMysteryRef.current = [...mystery]
- setTargetNoteNumber(mystery[0] + 1)
- playSequenceHidden(mystery, () => {})
+  if (mode === 'academic') {
+    if (playingRef.current || academicTurn === 'listening' || !academicTarget.length) return
+    clearAnswers()
+    setAcademicFeedback([])
+    setAcademicTurn('listening')
+    cue('listen', () => playSequenceHidden(academicTarget, () => { setAcademicTurn('playing'); cue('turn') }))
+    return
+  }
+  // The former delayed note generator could replace the exact heard notes
+  // during a replay. This synchronous guard makes that impossible.
+  if (playingRef.current || isPlaying || isEvaluating || lives <= 0 ||
+      roundPhaseRef.current === 'listening') return
+  const advancing = pendingNextRef.current
+  if (findReplays <= 0 && !replaySameNotes && !advancing) return
+  let target = [...currentMysteryRef.current]
+  let quota = findReplays
+  if (advancing) {
+    const nextLevel = pendingLevelRef.current || level
+    if (pendingLevelRef.current !== null) {
+      pendingLevelRef.current = null
+      setPendingLevel(null)
+      progressRef.current = 0
+      setLevelProgress(0)
+      setLevel(nextLevel)
+    }
+    // First new round of a level uses the actual C scale; subsequent correct
+    // answers spread across C major rather than staying sequential.
+    const difficulty = Math.min(3, progressRef.current)
+    target = pickGameNotes(nextLevel, difficulty, currentMysteryRef.current)
+    currentMysteryRef.current = [...target]
+    setMystery(target)
+    pendingNextRef.current = false
+    setScaleReplays(getMaxScaleReplays(nextLevel))
+    quota = getMaxFindReplays()
+  }
+  if (!target.length) return
+  const generation = ++roundGenerationRef.current
+  roundPhaseRef.current = 'listening'
+  clearAnswers();setGameFeedback(null);setNoteStates({});setReplaySameNotes(false);setHeard(false)
+  setFindReplays(Math.max(0, quota - 1))
+  sessionRef.current.replaysUsed++
+  setTargetNoteNumber(target[0] + 1)
+  playSequenceHidden(target, () => {
+    if (!mounted.current || roundGenerationRef.current !== generation ||
+        roundPhaseRef.current !== 'listening') return
+    roundPhaseRef.current = 'answering'
+    setHeard(true)
+  })
  }
 
  const showToastMsg = (msg, color, bg, border) => {
@@ -620,44 +731,49 @@ function FindTheNoteGame() {
  // Advance to next level
  const doLevelUp = useCallback((currentLevel) => {
  const newLevel = currentLevel + 1
- // Save to localStorage
+ // Save to localStorage (never for a signed-out preview guest)
+ if (!previewOnly) {
  const user = JSON.parse(localStorage.getItem('som_user') || '{}')
  user.level = newLevel
  localStorage.setItem('som_user', JSON.stringify(user))
+ }
  setPendingLevel(newLevel)
  setShowLevelUp(true)
- }, [])
+ }, [previewOnly])
 
  // Dismiss level up and apply new level
  const dismissLevelUp = () => {
  setShowLevelUp(false)
  setLevel(pendingLevel)
  setLevelProgress(0)
- setAnswers([])
+ clearAnswers()
  setNoteStates({})
  setLitNote(null)
  setStreak(0)
+ setGameFeedback(null); setReplaySameNotes(false)
  }
 
  // Key press
  const pressKey = useCallback((noteIdx, keyPos, scaleNote) => {
- if (isPlaying) return
+ if (playingRef.current || isPlaying) return
  if (isEvaluating) return
  if (isHomeworkSession && (singItPhase || nameItPhase)) return
  if (mode === 'academic' && academicTurn !== 'playing') return
- if (mode === 'game' && lives <= 0) return
+ if (mode === 'game' && (lives <= 0 || !heard || roundPhaseRef.current !== 'answering')) return
  if (!audioCtx || audioCtx.state === 'suspended') {
  audioCtx = new (window.AudioContext || window.webkitAudioContext)()
  }
  setPressed(keyPos)
  setTimeout(() => setPressed(null), 180)
  playTone(NOTE_FREQS[noteIdx], 0.4)
-
- const next = [...answers, mode === 'academic' ? noteIdx : scaleNote]
+ const expected = mode === 'game' ? currentMysteryRef.current : academicTarget
+ const next = [...answerRef.current, mode === 'academic' ? noteIdx : scaleNote]
+ if (next.length > expected.length) return
+ answerRef.current = next
  setAnswers(next)
  if (mode === 'academic') {
-   if (next.length === academicMystery.length) {
-     const feedback = next.map((played, index) => ({played, expected: academicMystery[index]}))
+   if (next.length === academicTarget.length) {
+     const feedback = next.map((played, index) => ({played, expected: academicTarget[index]}))
      setAcademicFeedback(feedback)
      const correct = feedback.every(item => item.played === item.expected)
      setAcademicTurn(correct ? 'correct' : 'retry'); cue(correct ? 'correct' : 'retry')
@@ -665,26 +781,43 @@ function FindTheNoteGame() {
    return
  }
 
- if (next.length >= noteCount) {
- setIsEvaluating(true)
+ if (next.length < expected.length) {
+  const noteWasRight = next[next.length-1] === expected[next.length-1]
+  setGameFeedback({kind:noteWasRight ? 'correct' : 'wrong',complete:false,
+   title:noteWasRight ? 'CORRECT NOTE!' : 'KEEP LISTENING',
+   detail:noteWasRight ? `Note ${next.length} of ${noteCount} is right. Play the next note.`
+    : `Note ${next.length} was different. Finish the pattern and listen again.`})
+ }
+ if (next.length >= expected.length) {
+ // The exact audio target is frozen until the player presses Find Note again.
+ roundPhaseRef.current = 'complete'
+ setHeard(false)
  sessionRef.current.attempts++
- const allCorrect = next.every((n, i) => n === mystery[i])
+ const allCorrect = next.every((n, i) => n === expected[i])
+ pendingNextRef.current = allCorrect
+ const correctNotes = next.filter((n, i) => n === expected[i]).length
+ setGameFeedback({kind:allCorrect ? 'correct' : 'wrong',complete:true,
+  title:allCorrect ? 'CORRECT!' : 'TRY AGAIN',
+  detail:allCorrect ? (noteCount === 1 ? 'You found the note! Tap Find Note for the next one.'
+    : `You found all ${noteCount} notes! Tap Find Note for the next pattern.`)
+   : `You got ${correctNotes} of ${noteCount} notes right. Tap Replay notes to hear the SAME pattern again.`})
+ setReplaySameNotes(!allCorrect)
  const newStates = {}
  // For each note in the answer, show feedback on the staff
  next.forEach((n, i) => {
- const isCorrect = n === mystery[i]
+ const isCorrect = n === expected[i]
  if (isCorrect) {
- newStates[mystery[i]] = 'correct'
+ newStates[expected[i]] = 'correct'
  } else {
  // Show red on the note the user actually played (not the expected one)
  newStates[n] = 'wrong'
- sessionRef.current.noteErrors[SCALE_NOTES[mystery[i]].name] =
- (sessionRef.current.noteErrors[SCALE_NOTES[mystery[i]].name] || 0) + 1
+ sessionRef.current.noteErrors[SCALE_NOTES[expected[i]].name] =
+ (sessionRef.current.noteErrors[SCALE_NOTES[expected[i]].name] || 0) + 1
  }
  })
  // If all correct, mark ALL mystery positions green
- if (next.every((n, i) => n === mystery[i])) {
- mystery.forEach(pos => { newStates[pos] = 'correct' })
+ if (next.every((n, i) => n === expected[i])) {
+ expected.forEach(pos => { newStates[pos] = 'correct' })
  }
  setNoteStates(newStates)
 
@@ -704,23 +837,27 @@ function FindTheNoteGame() {
  sessionRef.current.bestStreak = Math.max(sessionRef.current.bestStreak, newStreak)
  setStreak(newStreak)
 
- // Check level up
- setLevelProgress(prev => {
- const newProgress = prev + 1
- if (newProgress >= CORRECT_TO_LEVELUP && !pendingLevelUpRef.current) {
- setTimeout(() => doLevelUp(level), 1600)
+ // Unlock only after the fourth correct response, but display the new
+ // level on the learner's next deliberate Find Note action.
+ progressRef.current = Math.min(CORRECT_TO_LEVELUP, progressRef.current + 1)
+ setLevelProgress(progressRef.current)
+ if (progressRef.current >= CORRECT_TO_LEVELUP && !pendingLevelUpRef.current) {
+  if (!isHomeworkSession) {
+   pendingLevelRef.current = level + 1
+   setPendingLevel(level + 1)
+   showToastMsg(`Level ${level + 1} unlocked! Press Find Note to continue.`,
+    '#fef08a', 'rgba(30,41,59,.95)', 'rgba(234,179,8,.65)')
+  } else doLevelUp(level)
  }
- return newProgress
- })
 
  // Streak milestones
- if (newStreak === 3) showToastMsg('¥ TRIPLE! +50 pts', '#fb923c', 'rgba(249,115,22,.15)', 'rgba(249,115,22,.4)')
+ if (newStreak === 3) showToastMsg('🔥 TRIPLE! +50 pts', '#fb923c', 'rgba(249,115,22,.15)', 'rgba(249,115,22,.4)')
  if (newStreak === 5) {
- showToastMsg('¥ ON FIRE! Life recovered! ¤¸', '#ef4444', 'rgba(239,68,68,.15)', 'rgba(239,68,68,.4)')
+ showToastMsg('🔥 ON FIRE! Life recovered! ❤️', '#ef4444', 'rgba(239,68,68,.15)', 'rgba(239,68,68,.4)')
  if (mode === 'game') setLives(l => Math.min(l + 1, maxLives))
  }
  if (newStreak === 10) showToastMsg(' INFERNO! x2 multiplier!', '#fbbf24', 'rgba(251,191,36,.12)', 'rgba(251,191,36,.4)')
- if (newStreak === 15) showToastMsg('¡ LEGENDARY! TAMi is impressed!', '#e879f9', 'rgba(168,85,247,.15)', 'rgba(168,85,247,.5)')
+ if (newStreak === 15) showToastMsg('⚡ LEGENDARY! TAMi is impressed!', '#e879f9', 'rgba(168,85,247,.15)', 'rgba(168,85,247,.5)')
  } else {
  sessionRef.current.currentStreak = 0
  setStreak(0)
@@ -738,40 +875,46 @@ function FindTheNoteGame() {
  }
  }
 
- setTimeout(() => {
- setAnswers([])
- setNoteStates({})
- // Always generate new mystery whether correct or wrong
+ // No delayed target mutation. Keep feedback visible without a new render
+ // shifting the expected notes during a replay.
  setIsEvaluating(false)
- const seq = generateMystery(noteCount, mystery)
- setMystery(seq)
- setTargetNoteNumber(seq[0] + 1)
- setScaleReplays(getMaxScaleReplays(level))
- setFindReplays(getMaxFindReplays())
- }, isHomeworkSession && allCorrect ? 4000 : 1600)
  }
- }, [answers, isPlaying, isEvaluating, mystery, noteCount, mode, academicTurn, academicMystery, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase])
+ }, [answers, isPlaying, isEvaluating, noteCount, mode, academicTurn, academicTarget, academicVoice, maxLives, logSession, level, doLevelUp, nameItPhase, singItPhase, heard, lives, isHomeworkSession])
 
  const resetGame = () => {
+ // Cancel an in-flight note model and any pending next-level transition.
+ roundGenerationRef.current++
+ playingRef.current = false
+ setIsPlaying(false)
  if (mode === 'academic') {
    if (isPlaying || academicTurn === 'listening') return
-   setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   setAcademicMystery(generateMystery(academicMystery.length, academicMystery))
+   clearAnswers(); setAcademicFeedback([]); setAcademicTurn('ready')
+   if (isSongAcademic) setSongPartIndex(0)
+   else setAcademicMystery([0]) // Fresh C-major tonic, one note; no inherited learner progress.
+   setLabelMode('abc')
    return
  }
  setLevel(1)
- setAnswers([]); setNoteStates({}); setLitNote(null)
+ clearAnswers(); setNoteStates({}); setLitNote(null)
  setScaleReplays(getMaxScaleReplays(1)); setFindReplays(getMaxFindReplays())
  setStreak(0); setLives(3)
  setLevelProgress(0)
  setSessionLogged(false); setSessionPoints(0)
+ setGameFeedback(null); setReplaySameNotes(false)
+ setPendingLevel(null);setShowLevelUp(false)
+ pendingLevelRef.current = null
+ pendingNextRef.current = false
+ roundPhaseRef.current = 'ready'
+ progressRef.current = 0
  sessionRef.current = {
  correct: 0, attempts: 0, noteErrors: {}, replaysUsed: 0,
  startTime: Date.now(), bestStreak: 0, currentStreak: 0,
  }
  setIsEvaluating(false)
- const seq = generateMystery(1, mystery)
+ const seq = pickGameNotes(1, 0)
+ currentMysteryRef.current = [...seq]
  setMystery(seq)
+ setHeard(false)
  setTargetNoteNumber(seq[0] + 1)
  }
 
@@ -815,7 +958,7 @@ function FindTheNoteGame() {
   } else if (!correct) {
    pendingLevelUpRef.current = false
    setLevelProgress(0)
-   setAnswers([])
+   clearAnswers()
    setTimeout(() => setNameItPhase(false), 1200)
   }
  }
@@ -827,6 +970,9 @@ function FindTheNoteGame() {
 
  return (
  <div className="gp"><style>{css}</style>
+  {previewOnly && <style>{`/* Netlify's review toolbar must not intercept guest piano taps. */
+    [data-netlify-deploy-id], iframe[title="Netlify Drawer"] { pointer-events: none !important; }
+    iframe[title="Netlify Drawer"] { visibility: hidden !important; }`}</style>}
 
  {/* CONFETTI + LEVEL UP OVERLAY */}
  {showLevelUp && pendingLevel && (
@@ -856,7 +1002,7 @@ function FindTheNoteGame() {
  onClick={dismissLevelUp}
  style={{width:'100%',padding:14,border:'none',borderRadius:12,fontSize: mob ? 13 : 15,fontWeight:700,cursor:'pointer',background:'linear-gradient(135deg,#fbbf24,#f97316)',color:'#fff',boxShadow:'0 4px 16px rgba(251,191,36,.4)'}}
  >
- Let's Go! ¹
+ Let's Go!
  </button>
  </div>
  </div>
@@ -876,16 +1022,16 @@ function FindTheNoteGame() {
   <div style={{width:32,height:32,borderRadius:'50%',background:'linear-gradient(135deg,#7c3aed,#a855f7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:900,color:'#fff',flexShrink:0}}>
    {(storedUser.name||'S')[0].toUpperCase()}
   </div>
-  {isHomeworkSession
+  {(isHomeworkSession || isSongAcademic)
    ? <div className="gp-academic-tag">
       <span className="gp-at-title">Academic</span>
-      <span className="gp-at-concept">{conceptDisplayName}</span>
+      <span className="gp-at-concept">{isSongAcademic ? 'Silent Night in C' : conceptDisplayName}</span>
      </div>
    : <div className="gp-pill-pts">{sessionPoints + (s.correct * 100)} pts</div>
   }
  </div>
  {mode === 'game'
- ? <div className="gp-lives">{Array.from({length:3}, (_,i) => i < lives ? '¤¸' : '¤')}</div>
+ ? <div className="gp-lives">{Array.from({length:Math.max(3,lives)}, (_,i) => i < lives ? '❤️' : '🖤')}</div>
  : <div style={{display:'flex',alignItems:'center',gap:6,padding:'4px 10px',borderRadius:8,background:'rgba(217,70,239,.1)',border:'1px solid rgba(217,70,239,.25)'}}>
     <span style={{fontSize:10,fontWeight:700,color:'#d946ef',textTransform:'uppercase',letterSpacing:'.05em'}}>Academic</span>
     {urlConcept && <span style={{fontSize:10,color:'rgba(255,255,255,.5)',fontWeight:500,marginLeft:4}}>{conceptDisplayName}</span>}
@@ -899,7 +1045,7 @@ function FindTheNoteGame() {
  <span style={{fontSize: mob ? 14 : 17,fontWeight:900}}>{streak}</span>
  <span style={{fontSize:7,fontWeight:700,textTransform:'uppercase',letterSpacing:1}}>Streak</span>
  </div>
- {streakStyle.label && <div className="gp-streak-label" style={{color:streakStyle.color}}>{streakStyle.label}</div>}
+ <div className="gp-streak-label" aria-hidden={!streakStyle.label} style={{color:streakStyle.color,minHeight:12}}>{streakStyle.label || '\u00a0'}</div>
  </div>
  <div className="gp-prog-wrap">
  <span style={{fontSize:9,color:'#6b7280'}}>Level</span>
@@ -939,7 +1085,7 @@ function FindTheNoteGame() {
  )
  })}
  </div>
- <div className="gp-staff-hint">C Major Scale · Play Scale lights the notes · Find Note is audio only</div>
+ <div className="gp-staff-hint">{isSongAcademic ? 'Silent Night melody · listen, then find these notes on the keyboard' : 'C Major Scale'}</div>
  </div>
 
  {/* Title */}
@@ -949,42 +1095,78 @@ function FindTheNoteGame() {
  <button className="gp-info" onClick={()=>setShowHtp(true)}>i</button>
  </div>
  <div style={{fontSize:13,color:'#64748b',marginTop:4}}>
- {mode === 'academic' ? 'C major · independent ear training' : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
+ {mode === 'academic' ? (isSongAcademic ? 'Silent Night · Academic melody' : 'C major · independent ear training') : <>Level {level} · {octaveLabel} · {noteCount} {noteCount===1?'note':'notes'}</>}
  </div>
+ {mode === 'game' && <div role="status" style={{fontSize:15,fontWeight:600,color:'#e2e8f0',marginTop:8}}>
+ {isEvaluating ? (gameFeedback?.title || 'Checking notes...')
+  : isPlaying ? 'Listen carefully...'
+  : heard ? (noteCount === 1 ? 'Your turn: find that note' : `Your turn: note ${answerRef.current.length+1} of ${noteCount}`)
+  : replaySameNotes ? 'Replay the SAME notes, then try again' : 'Tap the red Find Note button to begin'}
+ </div>}
  </div>
 
  {mode === 'academic' && (
   <section aria-label="Academic ear training" style={{width:'100%',maxWidth:440,textAlign:'center',padding:'8px 12px'}}>
-   <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn === 'listening'} onChange={e => {
-     setAcademicMystery(generateMystery(Number(e.target.value), [])); setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   }}>{[1,2,4].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-   <label style={{display:'block'}}><input type="checkbox" checked={academicVoice} onChange={e => setAcademicVoice(e.target.checked)} /> Spoken cues</label>
+   {!isSongAcademic && <div style={{textAlign:'left',padding:'8px 10px',marginBottom:8,borderRadius:8,background:'rgba(15,118,110,.12)',border:'1px solid rgba(20,184,166,.27)'}}>
+     <strong style={{color:'#99f6e4'}}>Start here · C-major ear training</strong>
+     <p style={{margin:'6px 0 0'}}>1. Hear the C scale: C · D · E · F · G · A · B · C. 2. Hear a note. 3. Find it on the piano by ear. 4. Check feedback, listen again if needed, then try two and four notes.</p>
+     <p style={{margin:'6px 0 0',fontSize:12,color:'#a5b4fc'}}>Begin with one note: tonic C. A new learner has no song or class homework assigned.</p>
+   </div>}
+   {isSongAcademic
+    ? <p style={{margin:'8px 0',color:'#e9d5ff'}}>Silent Night · part {songPartIndex+1} of {silentNightParts.length} · phrase {activeSongPart?.phrase} of 6</p>
+    : <label>Notes at a time <select value={academicMystery.length} disabled={isPlaying || academicTurn==='listening'}
+      onChange={e=>{setAcademicMystery(generateMystery(Number(e.target.value),[]));clearAnswers();setAcademicFeedback([]);setAcademicTurn('ready')}}>
+      {[1,2,4].map(n=><option key={n} value={n}>{n}</option>)}
+     </select></label>}
+   <label style={{display:'block'}}><input type="checkbox" checked={academicVoice}
+    onChange={e=>setAcademicVoice(e.target.checked)} /> Spoken cues</label>
    <div role="status" aria-live="polite">
     <strong>{{ready:'Listen first',listening:'Listen to the note model',scale:'Listen to the scale',playing:'Your turn · play the notes',correct:'Correct · right notes',retry:'Try again'}[academicTurn]}</strong>
-    <p>{academicTurn === 'ready' ? 'Choose Hear the model, then copy the notes on the keys.' :
-        academicTurn === 'retry' ? 'Hear the same notes again, then try the pattern.' :
-        academicTurn === 'correct' ? 'You matched the notes in order.' :
-        academicTurn === 'playing' ? 'Play each note in the order you heard it.' : 'Wait until Your turn appears.'}</p>
+    <p>{academicTurn==='ready'?'Hear the model, then find the notes on the piano in order.':
+         academicTurn==='retry'?'Hear the SAME notes and try again. Repeated notes count separately.':
+         academicTurn==='correct'?'You found every note in this part.':
+         academicTurn==='playing'?'Your turn: play the notes you heard in order.':'Listen until Your turn appears.'}</p>
    </div>
-   {academicFeedback.length > 0 && <ol style={{textAlign:'left'}}>
-     {academicFeedback.map(({played,expected},i) => <li key={i}>{played === expected ? 'Right' : 'Try again'} · note {i+1}: expected {NOTE_NAMES[expected]}{4+Math.floor(expected/7)}, played {NOTE_NAMES[played]}{4+Math.floor(played/7)}.</li>)}
+   {academicFeedback.length>0&&<ol style={{textAlign:'left'}}>
+     {academicFeedback.map(({played,expected},i)=><li key={i}>
+      {played===expected?'Right':'Try again'} · note {i+1}: expected {NOTE_NAMES[expected]}{4+Math.floor(expected/7)}, played {NOTE_NAMES[played]}{4+Math.floor(played/7)}.
+     </li>)}
    </ol>}
-   {academicTurn === 'correct' && <button type="button" onClick={() => {
-     setAcademicMystery(generateMystery(academicMystery.length,academicMystery)); setAnswers([]); setAcademicFeedback([]); setAcademicTurn('ready')
-   }}>Next note model</button>}
-   <a href="/academic-practice#pitch" style={{display:'block',color:'#aee9ff',marginTop:8}}>Practice Silent Night in C · guided lesson</a>
+   {academicTurn==='correct'&&<button type="button" onClick={()=>{
+     if(isSongAcademic)setSongPartIndex(i=>i+1<silentNightParts.length?i+1:0)
+     else setAcademicMystery(generateMystery(academicMystery.length,academicMystery))
+     clearAnswers();setAcademicFeedback([]);setAcademicTurn('ready')
+   }}>{isSongAcademic?(songPartIndex===silentNightParts.length-1?'Review the melody again':'Next melody part'):'Next note model'}</button>}
+   {isSongAcademic
+     ? <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>46 melody notes · C = 1 · ′ is the upper octave. Practice only; no homework result is submitted yet.</p>
+     : <p style={{fontSize:12,color:'#a5b4fc',marginTop:8}}>C major (1=C). Learn the scale, recognize notes by ear, and build from one note to short patterns. Class music appears only through verified teacher assignments.</p>}
   </section>
  )}
+ {previewOnly && <div role="status" style={{maxWidth:440,textAlign:'center',fontSize:12,color:'#c4b5fd',padding:'6px 12px'}}>
+    Preview · nothing is saved
+  </div>}
+ {mode === 'game' && gameFeedback && <section role="status" aria-live="polite"
+  className={`gp-note-result ${gameFeedback.kind}`} data-testid="note-result">
+  <h2>{gameFeedback.title}</h2>
+  <p>{gameFeedback.detail}</p>
+ </section>}
+
  {/* Action buttons */}
  <div className="gp-action-row">
  <button className={`gp-abtn gp-abtn-scale ${scaleReplays<=0?'depleted':''}`}
- onClick={playScale} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && scaleReplays<=0)}>
+ onClick={playScale} disabled={playingRef.current || isPlaying || isEvaluating || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && (scaleReplays<=0 || pendingNextRef.current || roundPhaseRef.current === 'listening'))}>
  ▶ Play Scale {mode === 'game' && !isHomeworkSession && <span>({scaleReplays})</span>}
  </button>
- <button className={`gp-abtn gp-abtn-find ${findReplays<=0?'depleted':''}`}
- onClick={findNote} disabled={isPlaying || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && findReplays<=0)}>
- ♪ {mode === 'academic' ? 'Hear the model' : 'Find Note'} {mode === 'game' && !isHomeworkSession && <span>({findReplays})</span>}
+ <div className="gp-find-wrap">
+ {mode === 'game' && !isPlaying && !heard && !isEvaluating && lives > 0 &&
+   (findReplays > 0 || replaySameNotes || pendingNextRef.current) &&
+  <span className="gp-guide-arrow" aria-hidden="true" data-testid="start-arrow">↓</span>}
+ <button data-testid="find-note-action" className={`gp-abtn gp-abtn-find ${findReplays<=0 && !replaySameNotes && !pendingNextRef.current?'depleted':''}`}
+  onClick={findNote} disabled={playingRef.current || isPlaying || isEvaluating || (mode === 'academic' && academicTurn === 'listening') || (mode === 'game' && (roundPhaseRef.current === 'listening' || (findReplays<=0 && !replaySameNotes && !pendingNextRef.current)))}>
+  ♪ {mode === 'academic' ? 'Hear the model' : replaySameNotes || heard ? 'Replay notes' : 'Find Note'}
+  {mode === 'game' && !isHomeworkSession && findReplays > 0 && <span>({findReplays})</span>}
  </button>
+ </div>
  </div>
 
  {isHomeworkSession && singItPhase && (
@@ -1157,14 +1339,14 @@ function FindTheNoteGame() {
   </div>
  )}
 
- {/* Mode toggle */}
- <div className="gp-mode-row">
+ {/* Mode toggle: only a learner with a curriculum has a second mode */}
+ {hasCurriculum && <div className="gp-mode-row">
  <button className={`gp-mbtn ${mode==='academic'?'gp-mbtn-academic':'gp-mbtn-off'}`} disabled={isPlaying || isEvaluating} onClick={() => {
-   if (mode !== 'academic') { setAnswers([]); setAcademicTurn('ready'); setAcademicFeedback([]) }
+   if (mode !== 'academic') { clearAnswers(); setAcademicTurn('ready'); setAcademicFeedback([]) }
    setMode('academic')
  }}> Academic</button>
- <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (mode !== 'game') { cueRef.current?.pause(); setAnswers([]); setMode('game') } }} disabled={isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>® Game</button>
- </div>
+ <button className={`gp-mbtn ${mode==='game'?'gp-mbtn-game':'gp-mbtn-off'}`} onClick={() => { if (previewOnly) return; if (mode !== 'game') { cueRef.current?.pause(); clearAnswers(); setMode('game') } }} disabled={previewOnly || isHomeworkSession || (mode === 'academic' && (isPlaying || academicTurn === 'listening'))}>Game</button>
+ </div>}
  {isHomeworkSession && (
  <div style={{fontSize:11,color:'rgba(255,255,255,.4)',textAlign:'center',marginTop:4}}>
    Academic Mode — assigned by teacher
@@ -1185,41 +1367,51 @@ function FindTheNoteGame() {
  <div className="gp-kb">
  <div style={{display:'flex',alignItems:'center',gap:12}}>
  <div className="gp-lvl-badge">
- <div className="gp-lvl-num">{level}</div>
- <div className="gp-lvl-lbl">Level</div>
+ <div className="gp-lvl-num">{isSongAcademic ? songPartIndex + 1 : level}</div>
+ <div className="gp-lvl-lbl">{isSongAcademic ? 'Melody part' : 'Level'}</div>
  </div>
  <div>
- <div style={{fontSize: mob ? 13 : 15,fontWeight:700}}>C Major Scale</div>
+ <div style={{fontSize: mob ? 13 : 15,fontWeight:700}}>{isSongAcademic ? 'Silent Night melody · C' : 'C Major Scale'}</div>
  <div style={{fontSize:11,color:'#64748b'}}>Tap the keys to answer</div>
  </div>
  </div>
 
+ <div className="gp-keyboard-cue-slot">
+  {mode === 'game' && heard && !isPlaying && !isEvaluating && lives > 0 &&
+   <div className="gp-keyboard-cue" data-testid="keyboard-cue">
+    <span className="gp-guide-arrow" aria-hidden="true">↓</span>
+    <span>Step 2: Tap the piano. {noteCount > 1 ? `Note ${answerRef.current.length+1} of ${noteCount}` : 'Match the sound!'}</span>
+   </div>}
+ </div>
  <div className="gp-piano-wrap">
  <Piano
  keys={keys}
- octaves={getOctaves(level)}
+ octaves={pianoOctaves}
  pressed={pressed}
  onKeyPress={pressKey}
  mob={mob}
  labelMode={labelMode}
+ songMode={isSongAcademic}
  />
  </div>
 
+ <div className="gp-answer-slot">
  {answers.length > 0 && (
  <div className="gp-answer">
  <span style={{fontSize:12,fontWeight:600,color:'#60a5fa'}}>Your answer:</span>
  <span style={{fontSize: mob ? 13 : 15,fontFamily:'monospace',fontWeight:700,color:'#93c5fd'}}>
- {answers.map(i => SCALE_NOTES[i % 8].name).join(' ')}
+ {answers.map(i => NOTE_NAMES[i]+(isSongAcademic?4+Math.floor(i/7):'')).join(' ')}
  </span>
  </div>
  )}
+ </div>
  </div>
 
  {/* FOOTER */}
  <div className="gp-footer">
  <button className="gp-fbtn gp-fbtn-dash" onClick={()=>navigate('/')}> Dashboard</button>
  <button className="gp-fbtn gp-fbtn-gray" onClick={resetGame}>Reset</button>
- <button className="gp-fbtn gp-fbtn-gray" onClick={()=>{if (mode === 'academic') { navigate('/games'); return } logSession();setShowGameOver(true)}}>{mode === 'academic' ? 'End practice' : 'End Game'}</button>
+ <button className="gp-fbtn gp-fbtn-gray" onClick={()=>{if (mode === 'academic') { navigate(previewOnly ? '/' : '/games'); return } logSession();setShowGameOver(true)}}>{mode === 'academic' ? 'End practice' : 'End Game'}</button>
  </div>
 
  {/* HOW TO PLAY MODAL */}
@@ -1227,13 +1419,13 @@ function FindTheNoteGame() {
  <div className="gp-modal-backdrop" onClick={()=>setShowHtp(false)}/>
  <div className="gp-modal gp-htp">
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
- <h2 style={{fontSize:22,fontWeight:700}}>µ How to Play</h2>
- <button style={{background:'none',border:'none',color:'#6b7280',fontSize:22,cursor:'pointer'}} onClick={()=>setShowHtp(false)}></button>
+ <h2 style={{fontSize:22,fontWeight:700}}>How to Play</h2>
+ <button style={{background:'none',border:'none',color:'#6b7280',fontSize:22,cursor:'pointer'}} aria-label="Close" onClick={()=>setShowHtp(false)}>✕</button>
  </div>
- {[['1','Play Scale','Listen to the C Major scale. The notes light up on the staff so you can follow along!'],
- ['2','Find Note','Listen to the mystery notes audio only, no lighting. Use your ear!'],
+ {[['1','Play Scale','Hear the C scale. The notes light up on the staff.'],
+ ['2','Find Note','Listen to the hidden note. No lights, just your ear.'],
  ['3','Tap the Answer','Tap the piano keys in the same order you heard them.'],
- ['4','Level Up','Get 4 correct answers to advance to the next level!'],
+ ['4','Level Up','Get 4 right to level up. Notes start in scale order, then get more random.'],
  ].map(([n,t,desc])=>(
  <div key={n} className="gp-htp-step">
  <div className="gp-htp-badge">{n}</div>
@@ -1241,11 +1433,11 @@ function FindTheNoteGame() {
  </div>
  ))}
  <div style={{padding:14,borderRadius:12,border:'1px solid rgba(239,68,68,.3)',background:'rgba(239,68,68,.08)',marginBottom:12}}>
- <h3 style={{fontWeight:700,marginBottom:8,fontSize:14,color:'#f87171'}}>¤¸ Lives</h3>
+ <h3 style={{fontWeight:700,marginBottom:8,fontSize:14,color:'#f87171'}}>❤️ Lives</h3>
  <p style={{fontSize:13,color:'#fca5a5',margin:0,lineHeight:1.5}}>Start with 3 lives. Wrong answers cost 1 life. Game over at 0! Get a 5-streak to recover a life (cap: 6).</p>
  </div>
  <button style={{width:'100%',padding:14,border:'none',borderRadius:12,fontSize: mob ? 13 : 15,fontWeight:700,cursor:'pointer',background:'linear-gradient(135deg,#3b82f6,#a855f7)',color:'#fff'}} onClick={()=>setShowHtp(false)}>
- Got it! Let's Play ¹
+ Got it! Let's Play
  </button>
  </div>
  </div>
@@ -1270,7 +1462,7 @@ function FindTheNoteGame() {
  {!isHomeworkSession && (
  <div style={{padding:12,borderRadius:10,background:'rgba(234,179,8,.1)',border:'1px solid rgba(234,179,8,.3)',marginBottom:16}}>
  <div style={{fontSize:22,fontWeight:900,color:'#fbbf24'}}> {s.correct * 100 + s.bestStreak * 50} pts</div>
- <div style={{fontSize:11,color:'#92400e'}}>Logged to leaderboard</div>
+ {!previewOnly && <div style={{fontSize:11,color:'#92400e'}}>Logged to leaderboard</div>}
  </div>
  )}
  {/* Ear Training Meter */}
@@ -1301,21 +1493,21 @@ function FindTheNoteGame() {
  </div>
  <div style={{fontSize:12,color:'#94a3b8',lineHeight:1.6}}>
  {accuracy >= 80
- ? `Great session! Your ear is developing well. Keep the streak going! µ`
+ ? `Great session! Your ear is developing well. Keep the streak going! 🎵`
  : accuracy >= 50
- ? `Good effort! Focus on the interval between notes that pattern will help. TAMi is watching your progress! ¯`
- : `Keep practicing! Play Scale first, then really focus on each note before answering. You've got this! ª`
+ ? `Good effort! Focus on the interval between notes that pattern will help. TAMi is watching your progress! 🎯`
+ : `Keep practicing! Play Scale first, then really focus on each note before answering. You've got this! 💪`
  }
  </div>
- <div style={{marginTop:8}}>
+ {!previewOnly && <div style={{marginTop:8}}>
  <span className="gp-tami-tag" style={{background:'rgba(34,197,94,.2)',color:'#4ade80',border:'1px solid rgba(34,197,94,.3)'}}> WYL Saved</span>
  <span className="gp-tami-tag" style={{background:'rgba(59,130,246,.2)',color:'#60a5fa',border:'1px solid rgba(59,130,246,.3)'}}> DPM Updated</span>
  <span className="gp-tami-tag" style={{background:'rgba(234,179,8,.2)',color:'#fbbf24',border:'1px solid rgba(234,179,8,.3)'}}> Leaderboard</span>
- </div>
+ </div>}
  </div>
  <div className="gp-go-actions">
- <button className="gp-go-restart" onClick={()=>{setShowGameOver(false);resetGame()}}>® Play Again</button>
- <button className="gp-go-summary" onClick={()=>navigate('/session-summary')}> Summary</button>
+ <button className="gp-go-restart" onClick={()=>{setShowGameOver(false);resetGame()}}>Play Again</button>
+ {!previewOnly && <button className="gp-go-summary" onClick={()=>navigate('/session-summary')}> Summary</button>}
  </div>
  </div>
  </div>
