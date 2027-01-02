@@ -2,9 +2,9 @@
 // Level N asks for N notes. Every level opens on the C scale, then each correct
 // answer makes the notes more random until they can be anywhere in the scale.
 //   step 0: the scale in order from C (C, C D, C D E ...)
-//   step 1: level 1 = a note near C; higher levels = neighbours in scale order
-//   step 2: notes mixed up, still in the lower part of the scale
-//   step 3: any notes from C to high C, in any order
+//   step 1: mixed nonconsecutive notes from an expanding C-major range
+//   step 2: mixed notes from the full C-major octave
+//   step 3: full-octave patterns, including ordinary repeated notes where useful
 const SCALE_SIZE = 8
 
 function pickMixed(length, poolSize, random) {
@@ -18,13 +18,12 @@ function pickMixed(length, poolSize, random) {
 
 function pickOnce(length, step, random) {
   if (length > SCALE_SIZE) return pickMixed(length, SCALE_SIZE, random)
-  const range = Math.min(SCALE_SIZE, length + step * 2)
+  // Preserve a beginner's first C-major pattern, then stop repeating
+  // predictable ascending neighbouring notes after each correct answer.
   if (step <= 0) return Array.from({ length }, (_, i) => i)
-  if (step === 1) {
-    const start = Math.floor(random() * (range - length + 1))
-    return Array.from({ length }, (_, i) => start + i)
-  }
-  return pickMixed(length, step === 2 ? range : SCALE_SIZE, random)
+  if (step === 1) return pickMixed(length, Math.min(SCALE_SIZE, length + 3), random)
+  if (step === 2) return pickMixed(length, SCALE_SIZE, random)
+  return Array.from({ length }, () => Math.floor(random() * SCALE_SIZE))
 }
 
 export function pickGameNotes(length, step, previous = [], random = Math.random) {
