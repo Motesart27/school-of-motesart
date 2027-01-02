@@ -630,48 +630,90 @@ function FindTheNoteGame({ previewOnly = false }) {
  }, [])
 
  const playScale = () => {
-  if (mode === 'game') { clearAnswers(); setGameFeedback(null) }
- if (mode === 'academic') {
-   if (playingRef.current) return
-   clearAnswers()
-   setAcademicFeedback([])
-   setAcademicTurn('scale')
-   playSequence([0,1,2,3,4,5,6,7], () => setAcademicTurn('ready'))
-   return
- }
- if (scaleReplays <= 0 || isPlaying) return
- if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
- setScaleReplays(r => r - 1)
- setFindReplays(r => Math.max(0, r - 1)) // costs 1 from both counters
- sessionRef.current.replaysUsed++
- playSequence([0,1,2,3,4,5,6,7], () => {
- setLitNote(null)
- setTimeout(() => {
-  currentMysteryRef.current = [...mystery]
-  setTargetNoteNumber(mystery[0] + 1)
-  playSequenceHidden(mystery, () => setHeard(true))
- }, 600)
- })
+  if (mode === 'academic') {
+    if (playingRef.current) return
+    clearAnswers()
+    setAcademicFeedback([])
+    setAcademicTurn('scale')
+    playSequence([0,1,2,3,4,5,6,7], () => setAcademicTurn('ready'))
+    return
+  }
+  // Keep the same locked melody during Scale → Find Note. Never launch a
+  // stale target while an answer or next-level transition is unresolved.
+  if (playingRef.current || isPlaying || isEvaluating || scaleReplays <= 0 ||
+      lives <= 0 || pendingNextRef.current || roundPhaseRef.current === 'listening') return
+  const target = [...currentMysteryRef.current]
+  const generation = ++roundGenerationRef.current
+  roundPhaseRef.current = 'listening'
+  clearAnswers();setHeard(false);setNoteStates({});setGameFeedback(null)
+  setScaleReplays(r => Math.max(0, r - 1))
+  setFindReplays(r => Math.max(0, r - 1))
+  sessionRef.current.replaysUsed++
+  playSequence([0,1,2,3,4,5,6,7], () => {
+    if (!mounted.current || roundGenerationRef.current !== generation) return
+    setLitNote(null)
+    setTimeout(() => {
+      if (!mounted.current || roundGenerationRef.current !== generation ||
+          roundPhaseRef.current !== 'listening') return
+      playSequenceHidden(target, () => {
+        if (!mounted.current || roundGenerationRef.current !== generation ||
+            roundPhaseRef.current !== 'listening') return
+        roundPhaseRef.current = 'answering'
+        setHeard(true)
+      })
+    }, 600)
+  })
  }
 
  const findNote = () => {
-  if (mode === 'game') { clearAnswers(); setGameFeedback(null); setNoteStates({}); setReplaySameNotes(false); setHeard(false) }
- if (mode === 'academic') {
-   if (playingRef.current || academicTurn === 'listening' || !academicTarget.length) return
-   clearAnswers()
-   setAcademicFeedback([])
-   setAcademicTurn('listening')
-   cue('listen', () => playSequenceHidden(academicTarget, () => { setAcademicTurn('playing'); cue('turn') }))
-   return
- }
- if (findReplays <= 0 || !mystery.length || isPlaying) return
- if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
- setFindReplays(r => r - 1)
- sessionRef.current.replaysUsed++
- // Hidden no lighting
- currentMysteryRef.current = [...mystery]
- setTargetNoteNumber(mystery[0] + 1)
- playSequenceHidden(mystery, () => setHeard(true))
+  if (mode === 'academic') {
+    if (playingRef.current || academicTurn === 'listening' || !academicTarget.length) return
+    clearAnswers()
+    setAcademicFeedback([])
+    setAcademicTurn('listening')
+    cue('listen', () => playSequenceHidden(academicTarget, () => { setAcademicTurn('playing'); cue('turn') }))
+    return
+  }
+  // The former delayed note generator could replace the exact heard notes
+  // during a replay. This synchronous guard makes that impossible.
+  if (playingRef.current || isPlaying || isEvaluating || lives <= 0 ||
+      roundPhaseRef.current === 'listening') return
+  const advancing = pendingNextRef.current
+  if (findReplays <= 0 && !replaySameNotes && !advancing) return
+  let target = [...currentMysteryRef.current]
+  let quota = findReplays
+  if (advancing) {
+    const nextLevel = pendingLevelRef.current || level
+    if (pendingLevelRef.current !== null) {
+      pendingLevelRef.current = null
+      setPendingLevel(null)
+      progressRef.current = 0
+      setLevelProgress(0)
+      setLevel(nextLevel)
+    }
+    // First new round of a level uses the actual C scale; subsequent correct
+    // answers spread across C major rather than staying sequential.
+    const difficulty = Math.min(3, progressRef.current)
+    target = pickGameNotes(nextLevel, difficulty, currentMysteryRef.current)
+    currentMysteryRef.current = [...target]
+    setMystery(target)
+    pendingNextRef.current = false
+    setScaleReplays(getMaxScaleReplays(nextLevel))
+    quota = getMaxFindReplays()
+  }
+  if (!target.length) return
+  const generation = ++roundGenerationRef.current
+  roundPhaseRef.current = 'listening'
+  clearAnswers();setGameFeedback(null);setNoteStates({});setReplaySameNotes(false);setHeard(false)
+  setFindReplays(Math.max(0, quota - 1))
+  sessionRef.current.replaysUsed++
+  setTargetNoteNumber(target[0] + 1)
+  playSequenceHidden(target, () => {
+    if (!mounted.current || roundGenerationRef.current !== generation ||
+        roundPhaseRef.current !== 'listening') return
+    roundPhaseRef.current = 'answering'
+    setHeard(true)
+  })
  }
 
  const showToastMsg = (msg, color, bg, border) => {
